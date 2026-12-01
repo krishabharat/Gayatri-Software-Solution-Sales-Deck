@@ -1,7 +1,6 @@
 import { useLocation, useNavigate, useSearchParams, Link } from 'react-router-dom'
 import { useState } from 'react'
 import { AIChatBotIcon, FinanceCycleIcon, InventoryCycleIcon, SalesTagIcon, UserOutlineIcon } from '../Icons/AppIcons'
-import { useAuth } from '../../context/AuthContext'
 
 const titleMap: Record<string, string> = {
   '/home': 'Business Overview',
@@ -35,7 +34,6 @@ const mobileQuickIcons: Array<{
 ]
 
 export default function Topbar() {
-  const { isDemo, signOut, exitDemoMode } = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
@@ -88,7 +86,7 @@ export default function Topbar() {
           </div>
         </div>
 
-        {/* Mobile Right: Simple Quick New Sale pill + Sign Out */}
+        {/* Mobile Right: Simple Quick New Sale pill (No overlapping search bar!) */}
         <div className="flex items-center gap-2 md:hidden">
           <Link
             to="/sales/new"
@@ -97,14 +95,6 @@ export default function Topbar() {
             <span>+</span>
             <span>Sale</span>
           </Link>
-          <button
-            type="button"
-            onClick={() => (isDemo ? exitDemoMode() : void signOut())}
-            title={isDemo ? 'Exit Demo' : 'Sign Out'}
-            className="rounded-full border border-[#E6D7C3] bg-[#FAF5EE] px-2.5 py-1.5 text-[11px] font-bold text-[#5C3317]"
-          >
-            {isDemo ? 'Exit' : 'Logout'}
-          </button>
         </div>
 
         {/* Desktop Right: Date + AI Chart + Search */}
