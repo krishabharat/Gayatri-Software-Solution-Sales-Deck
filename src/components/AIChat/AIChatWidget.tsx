@@ -4,6 +4,9 @@ import GraphicalChart, { type ChartData } from '../Charts/GraphicalChart'
 import QuickSaleCard, { type SalePrefill } from './QuickSaleCard'
 import PaymentActionCard from './PaymentActionCard'
 import type { SaleRecord } from '../../utils/storage'
+import { isDemoMode } from '../../utils/demoMode'
+import { demoStore } from '../../utils/demoData'
+import { supabase } from '../../utils/supabase'
 import {
   getCloudBusinessExpenses,
   getCloudCustomers,
@@ -323,16 +326,47 @@ export default function AIChatWidget({ inline = false }: { inline?: boolean }) {
       let data: any
       const base = getAIBaseUrl()
       try {
-        const response = await fetch(`${base}/api/chat`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ message: textToSend })
-        })
-        if (response.ok) {
-          data = await response.json()
-          setBackendOnline(true)
+        if (isDemoMode()) {
+          const totalRev = demoStore.sales.reduce((s, r) => s + r.grandTotal, 0)
+          const totalDue = demoStore.sales.reduce((s, r) => s + r.remaining, 0)
+          data = {
+            answer: `Demo AI Preview: Showing sample data (${demoStore.sales.length} demo invoices, ₹${totalRev.toLocaleString('en-IN')} revenue, ₹${totalDue.toLocaleString('en-IN')} pending due). Sign in as owner for live Gemini + Supabase AI.`,
+            engine: 'demo-preview',
+            type: 'table',
+            isFullLength: true,
+            metrics: [
+              { label: 'Demo Revenue', value: `₹${totalRev.toLocaleString('en-IN')}` },
+              { label: 'Demo Due', value: `₹${totalDue.toLocaleString('en-IN')}` }
+            ],
+            columns: ['Invoice', 'Date', 'Customer', 'Grand Total', 'Due', 'Status'],
+            rows: demoStore.sales.map((s) => [
+              s.id,
+              s.saleDate,
+              s.customerName,
+              `₹${s.grandTotal.toLocaleString('en-IN')}`,
+              `₹${s.remaining.toLocaleString('en-IN')}`,
+              s.paymentStatus
+            ]),
+            suggestions: ['Show unpaid dues', 'Compare monthly sales']
+          }
         } else {
-          throw new Error('Backend error')
+          const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+          if (supabase) {
+            const { data: sessionData } = await supabase.auth.getSession()
+            const token = sessionData.session?.access_token
+            if (token) headers.Authorization = `Bearer ${token}`
+          }
+          const response = await fetch(`${base}/api/chat`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ message: textToSend })
+          })
+          if (response.ok) {
+            data = await response.json()
+            setBackendOnline(true)
+          } else {
+            throw new Error('Backend error')
+          }
         }
       } catch {
         setBackendOnline(false)

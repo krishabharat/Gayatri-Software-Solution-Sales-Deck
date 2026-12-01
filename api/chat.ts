@@ -58,7 +58,26 @@ export default async function handler(req: any, res: any) {
     return res.status(500).json({ error: 'Supabase environment variables are not configured on Vercel.' })
   }
 
-  const supabase = createClient(supabaseUrl, supabaseKey)
+  // Verify owner Google login token on live Vercel API
+  const authHeader = String(req.headers?.authorization || '')
+  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : ''
+  if (!token) {
+    return res.status(401).json({ error: 'Authentication required. Please sign in with Google.' })
+  }
+
+  const supabase = createClient(supabaseUrl, supabaseKey, {
+    global: {
+      headers: {
+        Authorization: `Bearer ${token}`
+      }
+    }
+  })
+
+  const { data: userData, error: userErr } = await supabase.auth.getUser(token)
+  const userEmail = userData?.user?.email?.toLowerCase() || ''
+  if (userErr || userEmail !== 'bharat.bankupalli@gmail.com') {
+    return res.status(403).json({ error: 'Access restricted to authorized owner account.' })
+  }
 
   try {
     const [

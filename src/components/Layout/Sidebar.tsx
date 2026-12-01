@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom'
 import { AIChatBotIcon, FinanceCycleIcon, InventoryCycleIcon, SalesTagIcon, UserOutlineIcon } from '../Icons/AppIcons'
+import { useAuth } from '../../context/AuthContext'
 
 const navItems = [
   { to: '/home', label: 'HOME', icon: 'home' },
@@ -32,6 +33,7 @@ const iconMap: Record<string, React.ReactNode> = {
 }
 
 export default function Sidebar() {
+  const { user, isDemo, signOut, exitDemoMode } = useAuth()
   return (
     <aside className="hidden w-[262px] flex-col rounded-[26px] border border-[#E6D7C3] bg-[#FFFDF9] px-4 py-6 text-[#3B2314] shadow-[0_12px_36px_-10px_rgba(59,35,20,0.08)] md:mr-3 md:flex">
       {/* Bright Cream Header so Logo & Text are 100% Crisp and Visible */}
@@ -76,8 +78,19 @@ export default function Sidebar() {
           <span className="h-2 w-2 rounded-full bg-emerald-600 animate-pulse" />
           <div className="text-[10px] font-bold uppercase tracking-wider text-[#8C4A1F]">Gemini + Supabase</div>
         </div>
-        <div className="mt-1 text-xs font-bold text-[#2B1810]">Live AI Brain Active</div>
-        <p className="mt-0.5 text-[11px] font-medium text-[#7A5C48]">Real-time SQL & RAG sync</p>
+        <div className="mt-1 text-xs font-bold text-[#2B1810]">
+          {isDemo ? 'Preview Demo Mode' : 'Live AI Brain Active'}
+        </div>
+        <p className="mt-0.5 truncate text-[11px] font-medium text-[#7A5C48]">
+          {isDemo ? 'Sample data only' : user?.email || 'Real-time SQL & RAG sync'}
+        </p>
+        <button
+          type="button"
+          onClick={() => (isDemo ? exitDemoMode() : void signOut())}
+          className="mt-2.5 w-full rounded-xl border border-[#DFCBB3] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#5C3317] transition hover:bg-[#F5E6D3]"
+        >
+          {isDemo ? 'Exit Demo / Sign In' : 'Sign Out'}
+        </button>
       </div>
     </aside>
   )

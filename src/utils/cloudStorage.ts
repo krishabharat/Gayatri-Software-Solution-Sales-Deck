@@ -1,5 +1,7 @@
 import { supabase } from './supabase'
 import type { BusinessExpense, Customer, InventoryItem, OrderQuery, ProductMasterItem, SaleProduct, SaleRecord, Supplier } from './storage'
+import { isDemoMode } from './demoMode'
+import { demoStore } from './demoData'
 import {
   deleteCustomerFromAI,
   deleteExpenseFromAI,
@@ -162,11 +164,16 @@ async function loadCloudInventoryItems() {
 const inventoryCache = createReadCache(loadCloudInventoryItems)
 
 export function getCloudInventoryItems() {
+  if (isDemoMode()) return Promise.resolve([...demoStore.inventory])
   return inventoryCache.get()
 }
 
 export async function saveCloudStockIntakes(items: InventoryItem[]) {
   if (items.length === 0) return
+  if (isDemoMode()) {
+    demoStore.inventory = [...items, ...demoStore.inventory]
+    return
+  }
   const batchIds = new Set(items.map((item) => item.intakeBatchId).filter(Boolean))
   if (batchIds.size > 1) throw new Error('All rows in a stock-intake submission must belong to the same batch.')
   if (items.some((item) => item.date !== items[0].date || item.supplierName !== items[0].supplierName)) {
@@ -206,6 +213,10 @@ export async function saveCloudStockIntakes(items: InventoryItem[]) {
 }
 
 export async function updateCloudStockIntake(item: InventoryItem) {
+  if (isDemoMode()) {
+    demoStore.inventory = demoStore.inventory.map((entry) => (entry.id === item.id ? item : entry))
+    return
+  }
   if (!item.date) throw new Error('Stock receipt date is required.')
   if (!Number.isFinite(item.quantity) || item.quantity <= 0) throw new Error('Stock intake quantity must be greater than zero.')
   if (!Number.isFinite(item.costPerSheet) || item.costPerSheet < 0) throw new Error('Stock intake cost must be zero or greater.')
@@ -250,10 +261,15 @@ async function loadCloudCustomers(): Promise<Customer[]> {
 const customerCache = createReadCache(loadCloudCustomers)
 
 export function getCloudCustomers() {
+  if (isDemoMode()) return Promise.resolve([...demoStore.customers])
   return customerCache.get()
 }
 
 export async function saveCloudCustomer(customer: Customer) {
+  if (isDemoMode()) {
+    demoStore.customers = [customer, ...demoStore.customers.filter((c) => c.id !== customer.id)]
+    return
+  }
   const client = requireSupabase()
   const { error } = await client.from('customers').upsert({ id: customer.id, name: customer.name, mobile: customer.mobile, created_at: customer.createdAt })
   if (error) throw error
@@ -262,6 +278,10 @@ export async function saveCloudCustomer(customer: Customer) {
 }
 
 export async function deleteCloudCustomer(id: string) {
+  if (isDemoMode()) {
+    demoStore.customers = demoStore.customers.filter((c) => c.id !== id)
+    return
+  }
   const client = requireSupabase()
   const { error } = await client.from('customers').delete().eq('id', id)
   if (error) throw error
@@ -279,10 +299,15 @@ async function loadCloudSuppliers(): Promise<Supplier[]> {
 const supplierCache = createReadCache(loadCloudSuppliers)
 
 export function getCloudSuppliers() {
+  if (isDemoMode()) return Promise.resolve([...demoStore.suppliers])
   return supplierCache.get()
 }
 
 export async function saveCloudSupplier(supplier: Supplier) {
+  if (isDemoMode()) {
+    demoStore.suppliers = [supplier, ...demoStore.suppliers.filter((s) => s.id !== supplier.id)]
+    return
+  }
   const client = requireSupabase()
   const { error } = await client.from('suppliers').upsert({ id: supplier.id, name: supplier.name, mobile: supplier.mobile || '', created_at: supplier.createdAt })
   if (error) throw error
@@ -291,6 +316,10 @@ export async function saveCloudSupplier(supplier: Supplier) {
 }
 
 export async function deleteCloudSupplier(id: string) {
+  if (isDemoMode()) {
+    demoStore.suppliers = demoStore.suppliers.filter((s) => s.id !== id)
+    return
+  }
   const client = requireSupabase()
   const { error } = await client.from('suppliers').delete().eq('id', id)
   if (error) throw error
@@ -299,6 +328,10 @@ export async function deleteCloudSupplier(id: string) {
 }
 
 export async function saveCloudProductMasterItem(item: ProductMasterItem) {
+  if (isDemoMode()) {
+    demoStore.products = [item, ...demoStore.products.filter((p) => p.id !== item.id)]
+    return
+  }
   const client = requireSupabase()
   const { error } = await client.from('products').insert({
     id: item.id,
@@ -318,6 +351,10 @@ export async function saveCloudProductMasterItem(item: ProductMasterItem) {
 }
 
 export async function updateCloudProductMasterItem(item: ProductMasterItem) {
+  if (isDemoMode()) {
+    demoStore.products = demoStore.products.map((p) => (p.id === item.id ? item : p))
+    return
+  }
   const client = requireSupabase()
   const { data, error } = await client.from('products').update({
     product_id: item.productId,
@@ -346,6 +383,7 @@ async function loadCloudProductMasterItems() {
 const productCache = createReadCache(loadCloudProductMasterItems)
 
 export function getCloudProductMasterItems() {
+  if (isDemoMode()) return Promise.resolve([...demoStore.products])
   return productCache.get()
 }
 
@@ -385,6 +423,7 @@ async function loadCloudSalesRecords(): Promise<SaleRecord[]> {
 const salesCache = createReadCache(loadCloudSalesRecords)
 
 export function getCloudSalesRecords() {
+  if (isDemoMode()) return Promise.resolve([...demoStore.sales])
   return salesCache.get()
 }
 
@@ -408,10 +447,15 @@ async function loadCloudStockSalesRecords() {
 const stockSalesCache = createReadCache(loadCloudStockSalesRecords)
 
 export function getCloudStockSalesRecords() {
+  if (isDemoMode()) return Promise.resolve([...demoStore.sales])
   return stockSalesCache.get()
 }
 
 export async function getNextInvoiceId(saleDate: string) {
+  if (isDemoMode()) {
+    const datePart = saleDate.replaceAll('-', '')
+    return `DEMO${datePart}${String(demoStore.sales.length + 1).padStart(3, '0')}`
+  }
   const client = requireSupabase()
   const datePart = saleDate.replaceAll('-', '')
   const prefix = `SG${datePart}`
@@ -509,6 +553,10 @@ export async function migrateLegacySaleIds(): Promise<number> {
 }
 
 export async function saveCloudSale(sale: SaleRecord) {
+  if (isDemoMode()) {
+    demoStore.sales = [sale, ...demoStore.sales.filter((s) => s.id !== sale.id)]
+    return
+  }
   const client = requireSupabase()
   const { error: saleError } = await client.from('sales').upsert({
     id: sale.id,
@@ -547,6 +595,10 @@ export async function saveCloudSale(sale: SaleRecord) {
 }
 
 export async function deleteCloudSale(id: string) {
+  if (isDemoMode()) {
+    demoStore.sales = demoStore.sales.filter((s) => s.id !== id)
+    return
+  }
   const client = requireSupabase()
   const { error } = await client.from('sales').delete().eq('id', id)
   if (error) throw error
@@ -556,6 +608,12 @@ export async function deleteCloudSale(id: string) {
 }
 
 export async function markCloudSalePaid(sale: Pick<SaleRecord, 'id' | 'grandTotal'>) {
+  if (isDemoMode()) {
+    demoStore.sales = demoStore.sales.map((s) =>
+      s.id === sale.id ? { ...s, paymentStatus: 'Paid', amountPaid: sale.grandTotal, remaining: 0 } : s
+    )
+    return
+  }
   const client = requireSupabase()
   const { error } = await client
     .from('sales')
@@ -612,10 +670,15 @@ async function loadCloudOrderQueries(): Promise<OrderQuery[]> {
 const orderQueryCache = createReadCache(loadCloudOrderQueries)
 
 export function getCloudOrderQueries() {
+  if (isDemoMode()) return Promise.resolve([...demoStore.orders])
   return orderQueryCache.get()
 }
 
 export async function saveCloudOrderQuery(order: OrderQuery) {
+  if (isDemoMode()) {
+    demoStore.orders = [order, ...demoStore.orders.filter((o) => o.id !== order.id)]
+    return
+  }
   const client = requireSupabase()
   const { error } = await client.from('order_queries').upsert({
     id: order.id, customer_name: order.customerName, mobile: order.mobile,
@@ -639,6 +702,10 @@ export async function saveCloudOrderQuery(order: OrderQuery) {
 }
 
 export async function deleteCloudOrderQuery(id: string) {
+  if (isDemoMode()) {
+    demoStore.orders = demoStore.orders.filter((o) => o.id !== id)
+    return
+  }
   const client = requireSupabase()
   const { error } = await client.from('order_queries').delete().eq('id', id)
   if (error) throw error
@@ -660,10 +727,15 @@ async function loadCloudBusinessExpenses(): Promise<BusinessExpense[]> {
 const businessExpenseCache = createReadCache(loadCloudBusinessExpenses)
 
 export function getCloudBusinessExpenses() {
+  if (isDemoMode()) return Promise.resolve([...demoStore.expenses])
   return businessExpenseCache.get()
 }
 
 export async function saveCloudBusinessExpense(expense: BusinessExpense) {
+  if (isDemoMode()) {
+    demoStore.expenses = [expense, ...demoStore.expenses.filter((e) => e.id !== expense.id)]
+    return
+  }
   const client = requireSupabase()
   const { error } = await client.from('business_expenses').upsert({
     id: expense.id, date: expense.date, category: expense.category,
@@ -675,6 +747,10 @@ export async function saveCloudBusinessExpense(expense: BusinessExpense) {
 }
 
 export async function deleteCloudBusinessExpense(id: string) {
+  if (isDemoMode()) {
+    demoStore.expenses = demoStore.expenses.filter((e) => e.id !== id)
+    return
+  }
   const client = requireSupabase()
   const { error } = await client.from('business_expenses').delete().eq('id', id)
   if (error) throw error
