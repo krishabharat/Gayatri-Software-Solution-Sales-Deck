@@ -1,5 +1,4 @@
-import { useLocation, useNavigate, useSearchParams, Link } from 'react-router-dom'
-import { useState } from 'react'
+import { useLocation, useNavigate, Link } from 'react-router-dom'
 import { AIChatBotIcon, FinanceCycleIcon, InventoryCycleIcon, SalesTagIcon, UserOutlineIcon } from '../Icons/AppIcons'
 import { useAuth } from '../../context/AuthContext'
 
@@ -35,11 +34,9 @@ const mobileQuickIcons: Array<{
 ]
 
 export default function Topbar() {
-  const { isDemo, signOut, exitDemoMode } = useAuth()
+  const { user, isOwner, isDemo, signOut, exitDemoMode } = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
-  const [searchParams] = useSearchParams()
-  const [search, setSearch] = useState(searchParams.get('search') || '')
   const today = new Date().toLocaleDateString('en-IN', {
     day: 'numeric',
     month: 'short',
@@ -48,11 +45,15 @@ export default function Topbar() {
 
   const isHome = location.pathname === '/home' || location.pathname === '/'
   const pageTitle = titleMap[location.pathname] || 'Business Overview'
+  const activeUserLabel = user?.user_metadata?.full_name || user?.email || 'Demo Visitor'
+  const activeUserSub = user?.email || 'Sample Data Mode'
 
-  const submitSearch = (event: React.FormEvent) => {
-    event.preventDefault()
-    const value = search.trim()
-    navigate(value ? `/sales?search=${encodeURIComponent(value)}` : '/sales')
+  const handleLogout = () => {
+    if (user) {
+      void signOut()
+    } else {
+      exitDemoMode()
+    }
   }
 
   return (
@@ -85,6 +86,9 @@ export default function Topbar() {
             <h1 className="truncate text-lg font-extrabold tracking-tight text-[#2B1810] sm:text-xl">
               {pageTitle}
             </h1>
+            <div className="truncate text-[10px] font-semibold text-[#7A5C48] md:hidden">
+              {activeUserLabel} · {isOwner && !isDemo ? 'Owner' : 'Demo'}
+            </div>
           </div>
         </div>
 
@@ -99,17 +103,17 @@ export default function Topbar() {
           </Link>
           <button
             type="button"
-            onClick={() => (isDemo ? exitDemoMode() : void signOut())}
-            title={isDemo ? 'Exit Demo' : 'Sign Out'}
+            onClick={handleLogout}
+            title={user ? `Logout (${activeUserSub})` : 'Exit Demo'}
             className="rounded-full border border-[#E6D7C3] bg-[#FAF5EE] px-2.5 py-1.5 text-[11px] font-bold text-[#5C3317]"
           >
-            {isDemo ? 'Exit' : 'Logout'}
+            {user ? 'Logout' : 'Exit'}
           </button>
         </div>
 
-        {/* Desktop Right: Date + AI Chart + Search */}
-        <div className="hidden items-center gap-3 md:flex">
-          <div className="rounded-lg border border-[#E6D7C3] bg-[#FAF5EE] px-2.5 py-1 text-xs font-semibold text-[#6F452B]">
+        {/* Desktop Right: Date + AI Chart + Logged-in User + Logout */}
+        <div className="hidden items-center gap-2.5 md:flex">
+          <div className="rounded-xl border border-[#E6D7C3] bg-[#FAF5EE] px-2.5 py-1.5 text-xs font-semibold text-[#6F452B]">
             {today}
           </div>
 
@@ -117,19 +121,41 @@ export default function Topbar() {
             to="/ai-chat"
             className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#5C3317] to-[#B46528] px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:from-[#4A2811] hover:to-[#9B521D]"
           >
-            <span>✨</span>
+            <AIChatBotIcon className="h-4 w-4" />
             <span>AI Chart</span>
           </Link>
 
-          <form onSubmit={submitSearch} className="flex min-w-0 items-center gap-2 rounded-xl border border-[#D9C3A8] bg-[#FAF5EE] px-3 py-1.5 focus-within:border-[#B46528] focus-within:bg-white">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-3.5 w-3.5 text-[#7A5C48]"><circle cx="11" cy="11" r="6" /><path d="m16 16 4 4" /></svg>
-            <input
-              placeholder="Search customer, invoice..."
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              className="w-40 min-w-0 border-0 bg-transparent text-xs font-medium text-[#2B1810] outline-none placeholder:text-[#A38773] lg:w-48"
-            />
-          </form>
+          <div className="flex items-center gap-2.5 rounded-2xl border border-[#E6D7C3] bg-[#FAF5EE] py-1 pl-2.5 pr-1.5">
+            <div className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-xl bg-[#5C3317] text-white">
+              <UserOutlineIcon className="h-4 w-4" />
+            </div>
+            <div className="min-w-0 max-w-[170px]">
+              <div className="flex items-center gap-1.5">
+                <span className="truncate text-xs font-extrabold text-[#2B1810]">
+                  {activeUserLabel}
+                </span>
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[9px] font-extrabold uppercase ${
+                    isOwner && !isDemo
+                      ? 'bg-emerald-100 text-emerald-800'
+                      : 'bg-amber-100 text-amber-800'
+                  }`}
+                >
+                  {isOwner && !isDemo ? 'Owner' : 'Demo'}
+                </span>
+              </div>
+              <div className="truncate text-[10px] font-medium text-[#7A5C48]">
+                {activeUserSub}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="rounded-xl border border-[#DFCBB3] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#5C3317] transition hover:border-[#B46528] hover:bg-[#F5E6D3]"
+            >
+              {user ? 'Logout' : 'Exit Demo'}
+            </button>
+          </div>
         </div>
       </div>
 

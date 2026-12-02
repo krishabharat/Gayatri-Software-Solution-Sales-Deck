@@ -44,7 +44,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (error) {
           setAuthError(error.message)
         }
-        setSession(data.session ?? null)
+        const currentSession = data.session ?? null
+        setSession(currentSession)
+        if (currentSession?.user) {
+          const owner = isAuthorizedOwnerEmail(currentSession.user.email)
+          setDemoMode(!owner)
+          setIsDemo(!owner)
+        }
       })
       .finally(() => {
         setAuthLoading(false)
@@ -52,9 +58,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       setSession(nextSession)
-      if (nextSession?.user && isAuthorizedOwnerEmail(nextSession.user.email)) {
-        setDemoMode(false)
-        setIsDemo(false)
+      if (nextSession?.user) {
+        const owner = isAuthorizedOwnerEmail(nextSession.user.email)
+        setDemoMode(!owner)
+        setIsDemo(!owner)
       }
       setAuthLoading(false)
     })
@@ -67,7 +74,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const user = session?.user ?? null
   const isOwner = isAuthorizedOwnerEmail(user?.email)
-  const hasAppAccess = isOwner || isDemo
+  const effectiveDemo = isDemo || Boolean(user && !isOwner)
+  const hasAppAccess = isOwner || effectiveDemo
 
   const signInWithGoogle = async () => {
     setAuthError('')
@@ -117,7 +125,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       authLoading,
       bootSplashVisible,
       isOwner,
-      isDemo,
+      isDemo: effectiveDemo,
       hasAppAccess,
       authError,
       signInWithGoogle,
@@ -125,7 +133,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       enterDemoMode,
       exitDemoMode
     }),
-    [session, user, authLoading, bootSplashVisible, isOwner, isDemo, hasAppAccess, authError]
+    [session, user, authLoading, bootSplashVisible, isOwner, effectiveDemo, hasAppAccess, authError]
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

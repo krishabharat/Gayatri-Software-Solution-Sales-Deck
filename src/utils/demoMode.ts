@@ -1,4 +1,4 @@
-export const OWNER_EMAIL = 'bharat.bankupalli@gmail.com'
+export const OWNER_EMAIL = 'storeby.business@gmail.com'
 
 const DEMO_STORAGE_KEY = 'sgi-demo-mode-active'
 

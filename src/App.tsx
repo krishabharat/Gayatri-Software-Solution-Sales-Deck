@@ -21,7 +21,7 @@ const MasterData = lazy(() => import('./pages/MasterData'))
 const AIChatPage = lazy(() => import('./pages/AIChatPage'))
 
 export default function App() {
-  const { authLoading, bootSplashVisible, hasAppAccess, isDemo, exitDemoMode } = useAuth()
+  const { authLoading, bootSplashVisible, hasAppAccess } = useAuth()
 
   if (bootSplashVisible || authLoading) {
     return <SplashScreen message="Initializing Sai Gayatri Operations..." />
@@ -33,20 +33,6 @@ export default function App() {
 
   return (
     <div className="min-h-screen w-full text-[#2B1810] antialiased">
-      {isDemo && (
-        <div className="sticky top-0 z-50 flex flex-wrap items-center justify-between gap-2 border-b border-amber-300 bg-amber-50 px-4 py-1.5 text-xs font-semibold text-amber-950">
-          <span>
-            Preview Demo Mode · Exploring sample data only (real factory data is protected)
-          </span>
-          <button
-            type="button"
-            onClick={exitDemoMode}
-            className="rounded-full bg-[#5C3317] px-3 py-1 text-[11px] font-bold text-white hover:bg-[#4A2811]"
-          >
-            Owner Sign In
-          </button>
-        </div>
-      )}
       <div className="mx-auto flex max-w-[1720px] gap-0 md:p-3">
         <Sidebar />
         <div className="flex min-h-screen flex-1 flex-col overflow-hidden bg-[#FFFDF9] md:rounded-[26px] md:border md:border-[#E6D7C3] md:shadow-[0_18px_50px_-15px_rgba(59,35,20,0.12)]">

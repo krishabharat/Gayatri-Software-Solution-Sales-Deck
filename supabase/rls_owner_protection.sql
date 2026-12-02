@@ -1,7 +1,7 @@
 -- =====================================================================
 -- Sai Gayatri Industries — Owner-Only Row Level Security (RLS)
 -- Run this once in Supabase Dashboard -> SQL Editor
--- Restricts all live production tables strictly to bharat.bankupalli@gmail.com
+-- Restricts all live production tables strictly to storeby.business@gmail.com
 -- =====================================================================
 
 DO $$
@@ -30,7 +30,7 @@ BEGIN
       EXECUTE format('DROP POLICY IF EXISTS "Allow all" ON public.%I;', tbl);
       EXECUTE format('DROP POLICY IF EXISTS "Owner full access" ON public.%I;', tbl);
       EXECUTE format(
-        'CREATE POLICY "Owner full access" ON public.%I FOR ALL TO authenticated USING (lower(auth.jwt() ->> ''email'') = ''bharat.bankupalli@gmail.com'') WITH CHECK (lower(auth.jwt() ->> ''email'') = ''bharat.bankupalli@gmail.com'');',
+        'CREATE POLICY "Owner full access" ON public.%I FOR ALL TO authenticated USING (lower(auth.jwt() ->> ''email'') = ''storeby.business@gmail.com'') WITH CHECK (lower(auth.jwt() ->> ''email'') = ''storeby.business@gmail.com'');',
         tbl
       );
     END IF;

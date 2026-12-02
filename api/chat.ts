@@ -75,7 +75,7 @@ export default async function handler(req: any, res: any) {
 
   const { data: userData, error: userErr } = await supabase.auth.getUser(token)
   const userEmail = userData?.user?.email?.toLowerCase() || ''
-  if (userErr || userEmail !== 'bharat.bankupalli@gmail.com') {
+  if (userErr || userEmail !== 'storeby.business@gmail.com') {
     return res.status(403).json({ error: 'Access restricted to authorized owner account.' })
   }
 
