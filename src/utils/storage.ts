@@ -47,6 +47,7 @@ export type SaleRecord = {
   saleDate: string
   paymentStatus: 'Paid' | 'Unpaid' | 'Partial'
   discount: number
+  transportCost?: number
   amountPaid: number
   products: SaleProduct[]
   totalPlates: number

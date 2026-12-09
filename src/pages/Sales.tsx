@@ -147,7 +147,10 @@ export default function Sales() {
         }
       })
 
-      const totalsHeight = 55
+      const hasDiscount = sale.discount > 0
+      const hasTransport = (sale.transportCost || 0) > 0
+      const extraLines = (hasDiscount ? 1 : 0) + (hasTransport ? 1 : 0)
+      const totalsHeight = 49 + extraLines * 7
       let totalsY = Math.max(tableEndY + 8, 88)
       if (totalsY + totalsHeight > pageHeight - 26) {
         doc.addPage()
@@ -161,11 +164,18 @@ export default function Sales() {
       doc.setTextColor(...muted)
       doc.text('Subtotal', boxX + 5, totalsY + 10)
       doc.text(money(sale.subtotal), right - 5, totalsY + 10, { align: 'right' })
-      if (sale.discount > 0) {
-        doc.text('Discount', boxX + 5, totalsY + 18)
-        doc.text(`- ${money(sale.discount)}`, right - 5, totalsY + 18, { align: 'right' })
+      let nextY = totalsY + 18
+      if (hasDiscount) {
+        doc.text('Discount', boxX + 5, nextY)
+        doc.text(`- ${money(sale.discount)}`, right - 5, nextY, { align: 'right' })
+        nextY += 7
       }
-      const totalLineY = totalsY + (sale.discount > 0 ? 27 : 21)
+      if (hasTransport) {
+        doc.text('Transport Cost', boxX + 5, nextY)
+        doc.text(`+ ${money(sale.transportCost || 0)}`, right - 5, nextY, { align: 'right' })
+        nextY += 7
+      }
+      const totalLineY = nextY + 3
       doc.setDrawColor(205, 220, 214)
       doc.line(boxX + 5, totalLineY - 4, right - 5, totalLineY - 4)
       doc.setFont('helvetica', 'bold')
@@ -176,10 +186,10 @@ export default function Sales() {
       doc.setFont('helvetica', 'normal')
       doc.setFontSize(8.5)
       doc.setTextColor(...muted)
-      doc.text(`Amount paid  ${money(sale.amountPaid || 0)}`, boxX + 5, totalsY + 41)
+      doc.text(`Amount paid  ${money(sale.amountPaid || 0)}`, boxX + 5, totalLineY + 14)
       doc.setFont('helvetica', 'bold')
       doc.setTextColor(...ink)
-      doc.text(`Balance due  ${money(sale.remaining || 0)}`, boxX + 5, totalsY + 49)
+      doc.text(`Balance due  ${money(sale.remaining || 0)}`, boxX + 5, totalLineY + 22)
 
       const thankYouY = totalsY + totalsHeight + 12
       if (thankYouY + 12 > pageHeight - 22) doc.addPage()
@@ -421,6 +431,7 @@ export default function Sales() {
             <div className="mt-6 ml-auto w-full max-w-sm rounded-2xl bg-[#f5faf7] p-4 text-sm text-slate-700">
               <div className="flex items-center justify-between"><span>Subtotal</span><span>{formatCurrency(selectedSale.subtotal)}</span></div>
               {selectedSale.discount > 0 && <div className="mt-2 flex items-center justify-between"><span>Discount</span><span>- {formatCurrency(selectedSale.discount)}</span></div>}
+              {(selectedSale.transportCost || 0) > 0 && <div className="mt-2 flex items-center justify-between"><span>Transport Cost</span><span>+ {formatCurrency(selectedSale.transportCost || 0)}</span></div>}
               <div className="mt-3 flex items-center justify-between border-t border-[#dce8e3] pt-3 text-lg font-bold text-[#123f3a]"><span>Grand Total</span><span>{formatCurrency(selectedSale.grandTotal)}</span></div>
             </div>
 

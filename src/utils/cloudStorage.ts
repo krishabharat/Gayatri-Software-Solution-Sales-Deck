@@ -134,6 +134,7 @@ function toSaleRecord(row: Record<string, unknown>, products: SaleProduct[]): Sa
     saleDate: String(row.sale_date || ''),
     paymentStatus: row.payment_status as SaleRecord['paymentStatus'],
     discount: Number(row.discount || 0),
+    transportCost: Number(row.transport_cost || 0),
     amountPaid: Number(row.amount_paid || 0),
     products,
     totalPlates: Number(row.total_plates || 0),
@@ -354,7 +355,7 @@ async function loadCloudSalesRecords(): Promise<SaleRecord[]> {
   const [{ data: sales, error: salesError }, { data: products, error: productsError }] = await Promise.all([
     client
       .from('sales')
-      .select('id, customer_name, mobile, sale_date, payment_status, discount, amount_paid, total_plates, subtotal, grand_total, remaining, created_at')
+      .select('*')
       .order('created_at', { ascending: false }),
     client
       .from('sale_products')
@@ -510,7 +511,7 @@ export async function migrateLegacySaleIds(): Promise<number> {
 
 export async function saveCloudSale(sale: SaleRecord) {
   const client = requireSupabase()
-  const { error: saleError } = await client.from('sales').upsert({
+  const basePayload = {
     id: sale.id,
     customer_name: sale.customerName,
     mobile: sale.mobile,
@@ -523,7 +524,15 @@ export async function saveCloudSale(sale: SaleRecord) {
     grand_total: sale.grandTotal,
     remaining: sale.remaining,
     created_at: sale.createdAt
+  }
+  let { error: saleError } = await client.from('sales').upsert({
+    ...basePayload,
+    transport_cost: sale.transportCost || 0
   })
+  if (saleError && (saleError.code === 'PGRST204' || saleError.code === '42703' || saleError.message?.includes('transport_cost'))) {
+    const retry = await client.from('sales').upsert(basePayload)
+    saleError = retry.error
+  }
   if (saleError) throw saleError
 
   const { error: deleteProductsError } = await client.from('sale_products').delete().eq('sale_id', sale.id)

@@ -30,6 +30,7 @@ export default function SaleForm() {
   const [paymentStatus, setPaymentStatus] = useState<(typeof paymentOptions)[number]>('Unpaid')
   const [amountPaid, setAmountPaid] = useState(0)
   const [discount, setDiscount] = useState(0)
+  const [transportCost, setTransportCost] = useState(0)
   const [products, setProducts] = useState<Product[]>([{}])
   const [error, setError] = useState('')
   const [isSaving, setIsSaving] = useState(false)
@@ -49,6 +50,7 @@ export default function SaleForm() {
         setPaymentStatus(sale.paymentStatus || 'Unpaid')
         setAmountPaid(Number(sale.amountPaid || 0))
         setDiscount(Number(sale.discount || 0))
+        setTransportCost(Number(sale.transportCost || 0))
         setProducts(sale.products.map((product: SaleRecord['products'][number]) => ({ ...product })))
       })
       .catch((loadError) => setError(loadError instanceof Error ? loadError.message : 'Unable to load sales data.'))
@@ -84,12 +86,12 @@ export default function SaleForm() {
   const totals = useMemo(() => {
     const totalPlates = products.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0)
     const subtotal = products.reduce((sum, item) => sum + (Number(item.quantity) || 0) * (Number(item.selling) || 0), 0)
-    const safeAmountPaid = paymentStatus === 'Paid' ? subtotal : paymentStatus === 'Partial' ? amountPaid : 0
-    const grandTotal = subtotal - discount
+    const grandTotal = Math.max(0, subtotal - discount + transportCost)
+    const safeAmountPaid = paymentStatus === 'Paid' ? grandTotal : paymentStatus === 'Partial' ? amountPaid : 0
     const remaining = Math.max(0, grandTotal - safeAmountPaid)
 
     return { totalPlates, subtotal, grandTotal, remaining, safeAmountPaid }
-  }, [products, amountPaid, discount, paymentStatus])
+  }, [products, amountPaid, discount, transportCost, paymentStatus])
 
   const updateProduct = (index: number, changes: Partial<Product>) => {
     setProducts((prev) => prev.map((product, itemIndex) => (itemIndex === index ? { ...product, ...changes } : product)))
@@ -139,6 +141,7 @@ export default function SaleForm() {
         saleDate,
         paymentStatus,
         discount,
+        transportCost,
         amountPaid: paymentStatus === 'Partial' ? amountPaid : totals.safeAmountPaid,
         products: validProducts,
         totalPlates: totals.totalPlates,
@@ -253,7 +256,7 @@ export default function SaleForm() {
       </section>
 
       <section className="rounded-[20px] border border-[#e7f1ef] bg-[#f6fffc] p-4 sm:p-5">
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-7">
           <div>
             <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Total Plates</div>
             <div className="mt-2 text-xl font-semibold text-slate-800">{totals.totalPlates}</div>
@@ -267,6 +270,11 @@ export default function SaleForm() {
           <div>
             <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Discount</div>
             <input type="number" min={0} value={discount} onChange={(e) => setDiscount(Number(e.target.value || 0))} className="form-input mt-2" placeholder="₹0" />
+          </div>
+
+          <div>
+            <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Transport Cost</div>
+            <input type="number" min={0} value={transportCost} onChange={(e) => setTransportCost(Number(e.target.value || 0))} className="form-input mt-2" placeholder="₹0" />
           </div>
 
           <div>
