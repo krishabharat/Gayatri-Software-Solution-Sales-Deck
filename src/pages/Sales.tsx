@@ -147,8 +147,12 @@ export default function Sales() {
         }
       })
 
+      const effectiveTransport =
+        (sale.transportCost || 0) > 0
+          ? Number(sale.transportCost)
+          : Math.max(0, Number((sale.grandTotal - (sale.subtotal - sale.discount)).toFixed(2)))
       const hasDiscount = sale.discount > 0
-      const hasTransport = (sale.transportCost || 0) > 0
+      const hasTransport = effectiveTransport > 0
       const extraLines = (hasDiscount ? 1 : 0) + (hasTransport ? 1 : 0)
       const totalsHeight = 49 + extraLines * 7
       let totalsY = Math.max(tableEndY + 8, 88)
@@ -172,7 +176,7 @@ export default function Sales() {
       }
       if (hasTransport) {
         doc.text('Transport Cost', boxX + 5, nextY)
-        doc.text(`+ ${money(sale.transportCost || 0)}`, right - 5, nextY, { align: 'right' })
+        doc.text(`+ ${money(effectiveTransport)}`, right - 5, nextY, { align: 'right' })
         nextY += 7
       }
       const totalLineY = nextY + 3
@@ -431,7 +435,14 @@ export default function Sales() {
             <div className="mt-6 ml-auto w-full max-w-sm rounded-2xl bg-[#f5faf7] p-4 text-sm text-slate-700">
               <div className="flex items-center justify-between"><span>Subtotal</span><span>{formatCurrency(selectedSale.subtotal)}</span></div>
               {selectedSale.discount > 0 && <div className="mt-2 flex items-center justify-between"><span>Discount</span><span>- {formatCurrency(selectedSale.discount)}</span></div>}
-              {(selectedSale.transportCost || 0) > 0 && <div className="mt-2 flex items-center justify-between"><span>Transport Cost</span><span>+ {formatCurrency(selectedSale.transportCost || 0)}</span></div>}
+              {(() => {
+                const transport = (selectedSale.transportCost || 0) > 0
+                  ? Number(selectedSale.transportCost)
+                  : Math.max(0, Number((selectedSale.grandTotal - (selectedSale.subtotal - selectedSale.discount)).toFixed(2)))
+                return transport > 0 ? (
+                  <div className="mt-2 flex items-center justify-between"><span>Transport Cost</span><span>+ {formatCurrency(transport)}</span></div>
+                ) : null
+              })()}
               <div className="mt-3 flex items-center justify-between border-t border-[#dce8e3] pt-3 text-lg font-bold text-[#123f3a]"><span>Grand Total</span><span>{formatCurrency(selectedSale.grandTotal)}</span></div>
             </div>
 

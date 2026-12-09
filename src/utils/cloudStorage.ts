@@ -127,19 +127,24 @@ function toProductMasterItem(row: Record<string, unknown>): ProductMasterItem {
 }
 
 function toSaleRecord(row: Record<string, unknown>, products: SaleProduct[]): SaleRecord {
+  const subtotal = Number(row.subtotal || 0)
+  const discount = Number(row.discount || 0)
+  const grandTotal = Number(row.grand_total || 0)
+  const explicitTransport = Number(row.transport_cost || 0)
+  const inferredTransport = Math.max(0, Number((grandTotal - (subtotal - discount)).toFixed(2)))
   return {
     id: String(row.id),
     customerName: String(row.customer_name || ''),
     mobile: String(row.mobile || ''),
     saleDate: String(row.sale_date || ''),
     paymentStatus: row.payment_status as SaleRecord['paymentStatus'],
-    discount: Number(row.discount || 0),
-    transportCost: Number(row.transport_cost || 0),
+    discount,
+    transportCost: explicitTransport > 0 ? explicitTransport : inferredTransport,
     amountPaid: Number(row.amount_paid || 0),
     products,
     totalPlates: Number(row.total_plates || 0),
-    subtotal: Number(row.subtotal || 0),
-    grandTotal: Number(row.grand_total || 0),
+    subtotal,
+    grandTotal,
     remaining: Number(row.remaining || 0),
     createdAt: String(row.created_at || new Date().toISOString())
   }
