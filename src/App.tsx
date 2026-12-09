@@ -4,9 +4,6 @@ import Sidebar from './components/Layout/Sidebar'
 import Topbar from './components/Layout/Topbar'
 import BottomNav from './components/Layout/BottomNav'
 import AIChatWidget from './components/AIChat/AIChatWidget'
-import SplashScreen from './components/Auth/SplashScreen'
-import LoginShowcase from './pages/LoginShowcase'
-import { useAuth } from './context/AuthContext'
 
 const Home = lazy(() => import('./pages/Home'))
 const Categories = lazy(() => import('./pages/Categories'))
@@ -21,16 +18,6 @@ const MasterData = lazy(() => import('./pages/MasterData'))
 const AIChatPage = lazy(() => import('./pages/AIChatPage'))
 
 export default function App() {
-  const { authLoading, bootSplashVisible, hasAppAccess } = useAuth()
-
-  if (bootSplashVisible || authLoading) {
-    return <SplashScreen message="Initializing Sai Gayatri Operations..." />
-  }
-
-  if (!hasAppAccess) {
-    return <LoginShowcase />
-  }
-
   return (
     <div className="min-h-screen w-full text-[#2B1810] antialiased">
       <div className="mx-auto flex max-w-[1720px] gap-0 md:p-3">

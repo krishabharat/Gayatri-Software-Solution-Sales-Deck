@@ -1,6 +1,5 @@
 import { useLocation, useNavigate, Link } from 'react-router-dom'
 import { AIChatBotIcon, FinanceCycleIcon, InventoryCycleIcon, SalesTagIcon, UserOutlineIcon } from '../Icons/AppIcons'
-import { useAuth } from '../../context/AuthContext'
 
 const titleMap: Record<string, string> = {
   '/home': 'Business Overview',
@@ -34,7 +33,6 @@ const mobileQuickIcons: Array<{
 ]
 
 export default function Topbar() {
-  const { user, isOwner, isDemo, signOut, exitDemoMode } = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
   const today = new Date().toLocaleDateString('en-IN', {
@@ -45,16 +43,6 @@ export default function Topbar() {
 
   const isHome = location.pathname === '/home' || location.pathname === '/'
   const pageTitle = titleMap[location.pathname] || 'Business Overview'
-  const activeUserLabel = user?.user_metadata?.full_name || user?.email || 'Demo Visitor'
-  const activeUserSub = user?.email || 'Sample Data Mode'
-
-  const handleLogout = () => {
-    if (user) {
-      void signOut()
-    } else {
-      exitDemoMode()
-    }
-  }
 
   return (
     <header className="border-b border-[#E6D7C3] bg-[#FFFDF9]">
@@ -86,13 +74,10 @@ export default function Topbar() {
             <h1 className="truncate text-lg font-extrabold tracking-tight text-[#2B1810] sm:text-xl">
               {pageTitle}
             </h1>
-            <div className="truncate text-[10px] font-semibold text-[#7A5C48] md:hidden">
-              {activeUserLabel} · {isOwner && !isDemo ? 'Owner' : 'Demo'}
-            </div>
           </div>
         </div>
 
-        {/* Mobile Right: Simple Quick New Sale pill + Sign Out */}
+        {/* Mobile Right: Simple Quick New Sale pill */}
         <div className="flex items-center gap-2 md:hidden">
           <Link
             to="/sales/new"
@@ -101,17 +86,9 @@ export default function Topbar() {
             <span>+</span>
             <span>Sale</span>
           </Link>
-          <button
-            type="button"
-            onClick={handleLogout}
-            title={user ? `Logout (${activeUserSub})` : 'Exit Demo'}
-            className="rounded-full border border-[#E6D7C3] bg-[#FAF5EE] px-2.5 py-1.5 text-[11px] font-bold text-[#5C3317]"
-          >
-            {user ? 'Logout' : 'Exit'}
-          </button>
         </div>
 
-        {/* Desktop Right: Date + AI Chart + Logged-in User + Logout */}
+        {/* Desktop Right: Date + AI Chart */}
         <div className="hidden items-center gap-2.5 md:flex">
           <div className="rounded-xl border border-[#E6D7C3] bg-[#FAF5EE] px-2.5 py-1.5 text-xs font-semibold text-[#6F452B]">
             {today}
@@ -124,38 +101,6 @@ export default function Topbar() {
             <AIChatBotIcon className="h-4 w-4" />
             <span>AI Chart</span>
           </Link>
-
-          <div className="flex items-center gap-2.5 rounded-2xl border border-[#E6D7C3] bg-[#FAF5EE] py-1 pl-2.5 pr-1.5">
-            <div className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-xl bg-[#5C3317] text-white">
-              <UserOutlineIcon className="h-4 w-4" />
-            </div>
-            <div className="min-w-0 max-w-[170px]">
-              <div className="flex items-center gap-1.5">
-                <span className="truncate text-xs font-extrabold text-[#2B1810]">
-                  {activeUserLabel}
-                </span>
-                <span
-                  className={`rounded-full px-1.5 py-0.5 text-[9px] font-extrabold uppercase ${
-                    isOwner && !isDemo
-                      ? 'bg-emerald-100 text-emerald-800'
-                      : 'bg-amber-100 text-amber-800'
-                  }`}
-                >
-                  {isOwner && !isDemo ? 'Owner' : 'Demo'}
-                </span>
-              </div>
-              <div className="truncate text-[10px] font-medium text-[#7A5C48]">
-                {activeUserSub}
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="rounded-xl border border-[#DFCBB3] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#5C3317] transition hover:border-[#B46528] hover:bg-[#F5E6D3]"
-            >
-              {user ? 'Logout' : 'Exit Demo'}
-            </button>
-          </div>
         </div>
       </div>
 
