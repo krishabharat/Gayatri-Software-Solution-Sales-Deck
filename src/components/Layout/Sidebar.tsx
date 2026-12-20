@@ -3,7 +3,7 @@ import { AIChatBotIcon, FinanceCycleIcon, InventoryCycleIcon, SalesTagIcon, User
 
 const navItems = [
   { to: '/home', label: 'HOME', icon: 'home' },
-  { to: '/ai-chat', label: 'AI CHAT', icon: 'aichat', badge: 'GEMINI' },
+  { to: '/ai-chat', label: 'OVIA AI', icon: 'aichat', badge: 'OVIA' },
   { to: '/sales', label: 'SALES', icon: 'sales' },
   { to: '/inventory', label: 'INVENTORY', icon: 'inventory' },
   { to: '/orders', label: 'CUSTOMER QUERIES', icon: 'orders' },

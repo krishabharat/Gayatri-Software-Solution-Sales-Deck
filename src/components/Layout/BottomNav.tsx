@@ -4,7 +4,7 @@ import { AIChatBotIcon, SalesTagIcon } from '../Icons/AppIcons'
 const pillItems = [
   { to: '/home', label: 'Home', icon: 'home' },
   { to: '/categories', label: 'Categories', icon: 'categories' },
-  { to: '/ai-chat', label: 'AI', icon: 'ai' },
+  { to: '/ai-chat', label: 'OVIA', icon: 'ai' },
   { to: '/sales', label: 'Sales', icon: 'sales' }
 ]
 

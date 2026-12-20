@@ -33,6 +33,34 @@ async function postJson(path: string, body: unknown) {
   }
 }
 
+export function ingestOviyaIntelligence(
+  eventType: string,
+  entityType: string,
+  entityId: string,
+  summary: string,
+  payload: Record<string, unknown> = {}
+) {
+  if (typeof window !== 'undefined') {
+    ;(window as any).OviyaIntelligence?.send(eventType, entityType, entityId, summary, payload)
+  }
+  try {
+    void fetch(`${AI_BACKEND_URL}/api/intelligence/ingest`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        event_type: eventType,
+        entity_type: entityType,
+        entity_id: entityId,
+        summary,
+        payload,
+        app_name: 'Sai Gayatri Industries'
+      })
+    })
+  } catch {
+    // Non-blocking
+  }
+}
+
 async function deleteReq(path: string) {
   if (!AI_BACKEND_URL) return
   try {
@@ -43,6 +71,21 @@ async function deleteReq(path: string) {
 }
 
 export function syncSaleToAI(sale: SaleRecord) {
+  void ingestOviyaIntelligence(
+    'SALE_COMPLETED',
+    'sale',
+    sale.id,
+    `Sale ${sale.id} to ${sale.customerName}: ${sale.totalPlates} plates, Total ₹${sale.grandTotal}, Status ${sale.paymentStatus}`,
+    {
+      total: sale.grandTotal,
+      subtotal: sale.subtotal,
+      discount: sale.discount,
+      transportCost: sale.transportCost || 0,
+      paymentStatus: sale.paymentStatus,
+      customerName: sale.customerName,
+      saleDate: sale.saleDate
+    }
+  )
   return postJson('/api/sync/sale', sale)
 }
 
@@ -51,18 +94,48 @@ export function deleteSaleFromAI(saleId: string) {
 }
 
 export function markSalePaidInAI(saleId: string) {
+  void ingestOviyaIntelligence('PAYMENT_CLEARED', 'sale', saleId, `Marked invoice ${saleId} as Paid`, {
+    saleId
+  })
   return postJson('/api/sales/mark-paid', { sale_id: saleId })
 }
 
 export function syncInventoryToAI(items: InventoryItem[]) {
+  if (items.length > 0) {
+    const first = items[0]
+    const totalQty = items.reduce((s, item) => s + Number(item.quantity || 0), 0)
+    const totalCost = items.reduce((s, item) => s + Number(item.totalCost || 0), 0)
+    const names = items.map((i) => i.productName || i.productId).join(', ')
+    void ingestOviyaIntelligence(
+      'RESTOCK_RECORDED',
+      'inventory',
+      first.intakeBatchId || first.id,
+      `Stock intake (${names}): +${totalQty} units, Total Cost ₹${totalCost}${first.supplierName ? ` from ${first.supplierName}` : ''}`,
+      { totalQty, totalCost, supplierName: first.supplierName || '', date: first.date, items: items.length }
+    )
+  }
   return postJson('/api/sync/inventory', items)
 }
 
 export function syncProductToAI(product: ProductMasterItem) {
+  void ingestOviyaIntelligence(
+    'PRODUCT_SAVED',
+    'inventory',
+    product.productId,
+    `Product ${product.productName} (${product.productId}): Cost ₹${product.defaultCost}, Selling ₹${product.defaultSellingPrice}`,
+    { productId: product.productId, category: product.category, sellingPrice: product.defaultSellingPrice }
+  )
   return postJson('/api/sync/product', product)
 }
 
 export function syncCustomerToAI(customer: Customer) {
+  void ingestOviyaIntelligence(
+    'USER_SAVED',
+    'user',
+    customer.id,
+    `Customer ${customer.name} (${customer.mobile})`,
+    { name: customer.name, mobile: customer.mobile }
+  )
   return postJson('/api/customers', {
     id: customer.id,
     name: customer.name,

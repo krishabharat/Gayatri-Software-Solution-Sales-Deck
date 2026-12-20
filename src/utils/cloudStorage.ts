@@ -558,6 +558,22 @@ export async function saveCloudSale(sale: SaleRecord) {
   salesCache.invalidate()
   stockSalesCache.invalidate()
   void syncSaleToAI(sale)
+  if (typeof window !== 'undefined') {
+    ;(window as any).OviyaIntelligence?.send(
+      'SALE_COMPLETED',
+      'sale',
+      sale.id,
+      `Sold ${sale.totalPlates} items to ${sale.customerName}`,
+      {
+        total: sale.grandTotal,
+        subtotal: sale.subtotal,
+        discount: sale.discount,
+        transportCost: sale.transportCost || 0,
+        paymentStatus: sale.paymentStatus,
+        customerName: sale.customerName
+      }
+    )
+  }
 }
 
 export async function deleteCloudSale(id: string) {
@@ -583,6 +599,15 @@ export async function markCloudSalePaid(sale: Pick<SaleRecord, 'id' | 'grandTota
   salesCache.invalidate()
   stockSalesCache.invalidate()
   void markSalePaidInAI(sale.id)
+  if (typeof window !== 'undefined') {
+    ;(window as any).OviyaIntelligence?.send(
+      'PAYMENT_CLEARED',
+      'sale',
+      sale.id,
+      `Marked invoice ${sale.id} as Paid`,
+      { total: sale.grandTotal }
+    )
+  }
 }
 
 function toOrderQuery(row: Record<string, unknown>, products: OrderQuery['products']): OrderQuery {

@@ -1,10 +1,20 @@
+import { useEffect } from 'react'
 import { useLocation, useNavigate, Link } from 'react-router-dom'
 import { AIChatBotIcon, FinanceCycleIcon, InventoryCycleIcon, SalesTagIcon, UserOutlineIcon } from '../Icons/AppIcons'
+import { getAIBaseUrl } from '../../utils/aiSync'
+
+declare global {
+  interface Window {
+    OviaSearch?: {
+      init: (config: Record<string, unknown>) => void
+    }
+  }
+}
 
 const titleMap: Record<string, string> = {
   '/home': 'Business Overview',
   '/categories': 'All Categories & Tools',
-  '/ai-chat': 'AI Chart & Gemini',
+  '/ai-chat': 'OVIA AI Agent',
   '/sales': 'Sales',
   '/sales/new': 'New Sale',
   '/inventory': 'Inventory',
@@ -44,6 +54,33 @@ export default function Topbar() {
   const isHome = location.pathname === '/home' || location.pathname === '/'
   const pageTitle = titleMap[location.pathname] || 'Business Overview'
 
+  useEffect(() => {
+    const base = getAIBaseUrl()
+    window.OviaSearch?.init({
+      trigger: '#my-ovia-btn',
+      apiUrl: `${base}/api/ovia`,
+      logo: '/ovia-search/ovia-search-icon.png',
+      lockBrand: true,
+      title: 'OVIA Search Engine',
+      subtitle: 'Simple Search. Seamless Operations. · AI Agent · RAG · SQL',
+      chips: ['Show my latest bill', 'Find customer', 'Unpaid invoices', 'Stock products'],
+      getApiKey: () => '',
+      onSelect: (group: { route?: string; key?: string } | string, item: Record<string, unknown>) => {
+        const key = typeof group === 'string' ? group : group?.key
+        const route = typeof group === 'object' ? group?.route : undefined
+        if (route) {
+          navigate(route)
+          return
+        }
+        if (key === 'sales' || key === 'intelligence') navigate('/sales')
+        else if (key === 'users' || key === 'customers') navigate('/customers')
+        else if (key === 'orders') navigate('/orders')
+        else if (key === 'expenses') navigate('/expenses')
+        else if (item) navigate('/inventory')
+      }
+    })
+  }, [navigate])
+
   return (
     <header className="border-b border-[#E6D7C3] bg-[#FFFDF9]">
       {/* Clean 1-Row Header */}
@@ -77,8 +114,15 @@ export default function Topbar() {
           </div>
         </div>
 
-        {/* Mobile Right: Simple Quick New Sale pill */}
+        {/* Mobile Right: OVIA Search + Quick New Sale pill */}
         <div className="flex items-center gap-2 md:hidden">
+          <button
+            id="my-ovia-btn"
+            type="button"
+            className="inline-flex items-center gap-1 rounded-full border border-[#E6D7C3] bg-[#FAF5EE] px-2.5 py-1.5 text-[11px] font-bold text-[#5C3317]"
+          >
+            <span>OVIA</span>
+          </button>
           <Link
             to="/sales/new"
             className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-[#5C3317] to-[#B46528] px-3 py-1.5 text-xs font-bold text-white shadow-xs"
@@ -88,8 +132,17 @@ export default function Topbar() {
           </Link>
         </div>
 
-        {/* Desktop Right: Date + AI Chart */}
+        {/* Desktop Right: Date + OVIA Search + AI Chart */}
         <div className="hidden items-center gap-2.5 md:flex">
+          <button
+            id="my-ovia-btn"
+            type="button"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#DFCBB3] bg-[#FAF5EE] px-3 py-2 text-xs font-bold text-[#5C3317] transition hover:border-[#B46528] hover:bg-[#F5E6D3]"
+          >
+            <span>OVIA Search</span>
+            <span className="rounded bg-white px-1.5 py-0.5 text-[10px] font-extrabold text-[#8C4A1F]">Ctrl+K</span>
+          </button>
+
           <div className="rounded-xl border border-[#E6D7C3] bg-[#FAF5EE] px-2.5 py-1.5 text-xs font-semibold text-[#6F452B]">
             {today}
           </div>
@@ -99,7 +152,7 @@ export default function Topbar() {
             className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#5C3317] to-[#B46528] px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:from-[#4A2811] hover:to-[#9B521D]"
           >
             <AIChatBotIcon className="h-4 w-4" />
-            <span>AI Chart</span>
+            <span>OVIA AI</span>
           </Link>
         </div>
       </div>

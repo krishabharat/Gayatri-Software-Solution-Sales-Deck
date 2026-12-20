@@ -3,7 +3,6 @@ import { Routes, Route, Navigate } from 'react-router-dom'
 import Sidebar from './components/Layout/Sidebar'
 import Topbar from './components/Layout/Topbar'
 import BottomNav from './components/Layout/BottomNav'
-import AIChatWidget from './components/AIChat/AIChatWidget'
 
 const Home = lazy(() => import('./pages/Home'))
 const Categories = lazy(() => import('./pages/Categories'))
@@ -53,8 +52,6 @@ export default function App() {
           </main>
         </div>
       </div>
-      {/* Floating AI launcher available anywhere */}
-      <AIChatWidget inline={false} />
       <BottomNav />
     </div>
   )

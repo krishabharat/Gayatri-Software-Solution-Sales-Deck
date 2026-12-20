@@ -29,7 +29,7 @@ const GROUPS: CategoryGroup[] = [
     icon: <QuickAccessIcon className="h-5 w-5" />,
     items: [
       { to: '/sales/new', title: 'New Sale', subtitle: 'Create invoice fast', icon: <SalesTagIcon className="h-6 w-6" />, badge: 'FAST' },
-      { to: '/ai-chat', title: 'AI Chart', subtitle: 'Gemini + Quick Sale', icon: <AIChatBotIcon className="h-6 w-6" />, badge: 'AI' },
+      { to: '/ai-chat', title: 'OVIA AI', subtitle: 'OVIA Search + Quick Sale', icon: <AIChatBotIcon className="h-6 w-6" />, badge: 'OVIA' },
       { to: '/sales', title: 'All Sales', subtitle: 'Invoices & dues', icon: <SalesTagIcon className="h-6 w-6" /> },
       { to: '/orders', title: 'Queries', subtitle: 'Orders & delivery', icon: <span className="text-xl">📋</span> },
       { to: '/inventory', title: 'Inventory', subtitle: 'Products & stock', icon: <InventoryCycleIcon className="h-6 w-6" /> },
