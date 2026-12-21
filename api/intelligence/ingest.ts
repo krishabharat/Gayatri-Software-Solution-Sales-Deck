@@ -23,6 +23,7 @@ export default async function handler(req: any, res: any) {
   const summary = String(body.summary || '').trim()
   const payload = body.payload && typeof body.payload === 'object' ? body.payload : {}
   const appName = String(body.app_name || 'Sai Gayatri Industries').trim()
+  const tenantId = 'sai-gayatri'
 
   if (!summary && !entityId) {
     return res.status(400).json({ error: 'summary or entity_id is required' })
@@ -32,6 +33,7 @@ export default async function handler(req: any, res: any) {
   const results: Record<string, string> = {}
 
   const { error: evErr } = await supabase.from('intelligence_events').insert({
+    tenant_id: tenantId,
     app_name: appName,
     event_type: eventType,
     entity_type: entityType,
@@ -41,21 +43,25 @@ export default async function handler(req: any, res: any) {
   })
   results.intelligence_events = evErr ? evErr.message : 'ok'
 
-  const { error: ragErr } = await supabase.from('rag_documents').insert({
-    app_name: appName,
+  const docKey = `${entityType}:${entityId || Date.now()}`
+  const { error: ragErr } = await supabase.from('rag_documents').upsert({
+    doc_key: docKey,
+    tenant_id: tenantId,
     entity_type: entityType,
     entity_id: entityId,
+    title: `${eventType}${entityId ? ` · ${entityId}` : ''}`,
     content: summary,
-    metadata: payload
+    metadata: payload,
+    updated_at: new Date().toISOString()
   })
   results.rag_documents = ragErr ? ragErr.message : 'ok'
 
   if (entityType === 'sale' && typeof payload.total === 'number') {
-    const { error: kpiErr } = await supabase.from('kpi_snapshots').insert({
-      app_name: appName,
-      metric_name: 'latest_sale_total',
-      metric_value: payload.total,
-      metadata: { entity_id: entityId, event_type: eventType, ...payload }
+    const { error: kpiErr } = await supabase.from('kpi_snapshots').upsert({
+      key: 'latest_sale_total',
+      tenant_id: tenantId,
+      data: { entity_id: entityId, event_type: eventType, ...payload },
+      updated_at: new Date().toISOString()
     })
     results.kpi_snapshots = kpiErr ? kpiErr.message : 'ok'
   }
