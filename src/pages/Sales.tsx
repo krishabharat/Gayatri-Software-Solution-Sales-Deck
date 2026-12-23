@@ -4,7 +4,15 @@ import { jsPDF } from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import EmptyState from '../components/EmptyState/EmptyState'
 import { formatCurrency, type SaleRecord } from '../utils/storage'
-import { deleteCloudSale, describeCloudError, getCloudSalesRecords, migrateLegacySaleIds } from '../utils/cloudStorage'
+import {
+  deleteCloudSale,
+  describeCloudError,
+  getCloudSalesRecords,
+  markCloudSalePaid,
+  markCloudSaleUnpaid,
+  migrateLegacySaleIds
+} from '../utils/cloudStorage'
+import { downloadSaleInvoicePng } from '../utils/invoiceImage'
 
 const filters = ['Search', 'Date', 'Payment']
 
@@ -16,6 +24,8 @@ export default function Sales() {
   const [isLoading, setIsLoading] = useState(true)
   const [isMigratingIds, setIsMigratingIds] = useState(false)
   const [downloadingSaleId, setDownloadingSaleId] = useState('')
+  const [downloadingImageId, setDownloadingImageId] = useState('')
+  const [togglingPaymentId, setTogglingPaymentId] = useState('')
   const [searchParams] = useSearchParams()
   const search = (searchParams.get('search') || '').trim().toLowerCase()
 
@@ -33,6 +43,52 @@ export default function Sales() {
       setSales((currentSales) => currentSales.filter((sale) => sale.id !== saleId))
     } catch (deleteError) {
       setError(deleteError instanceof Error ? deleteError.message : 'Unable to delete sale.')
+    }
+  }
+
+  const handleTogglePayment = async (sale: SaleRecord) => {
+    if (togglingPaymentId) return
+    setTogglingPaymentId(sale.id)
+    setError('')
+    const willMarkPaid = sale.paymentStatus !== 'Paid'
+    try {
+      if (willMarkPaid) {
+        await markCloudSalePaid(sale)
+      } else {
+        await markCloudSaleUnpaid(sale)
+      }
+      const nextStatus: SaleRecord['paymentStatus'] = willMarkPaid ? 'Paid' : 'Unpaid'
+      const nextPaid = willMarkPaid ? sale.grandTotal : 0
+      const nextRemaining = willMarkPaid ? 0 : sale.grandTotal
+      setSales((currentSales) =>
+        currentSales.map((item) =>
+          item.id === sale.id
+            ? { ...item, paymentStatus: nextStatus, amountPaid: nextPaid, remaining: nextRemaining }
+            : item
+        )
+      )
+      setSelectedSale((current) =>
+        current && current.id === sale.id
+          ? { ...current, paymentStatus: nextStatus, amountPaid: nextPaid, remaining: nextRemaining }
+          : current
+      )
+    } catch (payError) {
+      setError(describeCloudError(payError, 'Unable to update payment status.'))
+    } finally {
+      setTogglingPaymentId('')
+    }
+  }
+
+  const downloadInvoiceImage = async (sale: SaleRecord) => {
+    if (downloadingImageId) return
+    setDownloadingImageId(sale.id)
+    setError('')
+    try {
+      await downloadSaleInvoicePng(sale)
+    } catch (imgError) {
+      setError(imgError instanceof Error ? imgError.message : 'Unable to create invoice image.')
+    } finally {
+      setDownloadingImageId('')
     }
   }
 
@@ -295,61 +351,186 @@ export default function Sales() {
             cta={<Link to="/sales/new" className="primary-btn">+ New Sale</Link>}
           />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-[#e6f0ee] text-slate-600">
-                  <th className="py-3 pr-4">Sale ID</th>
-                  <th className="py-3 pr-4">Date</th>
-                  <th className="py-3 pr-4">Customer</th>
-                  <th className="py-3 pr-4">Mobile</th>
-                  <th className="py-3 pr-4">Products</th>
-                  <th className="py-3 pr-4">Total Plates</th>
-                  <th className="py-3 pr-4">Total Amount</th>
-                  <th className="py-3 pr-4">Cost / Plate</th>
-                  <th className="py-3 pr-4">Sell / Plate</th>
-                  <th className="py-3 pr-4">Profit</th>
-                  <th className="py-3 pr-4">Payment Status</th>
-                  <th className="py-3 pr-4">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredSales.map((sale) => (
-                  <tr key={sale.id} className="border-b border-[#edf3f2] align-top">
-                    {(() => {
-                      const makingCost = sale.products.reduce((sum, product) => sum + product.quantity * product.purchaseCost, 0)
-                      const sellingTotal = sale.products.reduce((sum, product) => sum + product.quantity * product.selling, 0)
-                      const costPerPlate = sale.totalPlates > 0 ? makingCost / sale.totalPlates : 0
-                      const sellingPerPlate = sale.totalPlates > 0 ? sellingTotal / sale.totalPlates : 0
-                      return <>
-                    <td className="py-3 pr-4 font-medium">{sale.id}</td>
-                    <td className="py-3 pr-4">{sale.saleDate}</td>
-                    <td className="py-3 pr-4">{sale.customerName}</td>
-                    <td className="py-3 pr-4">{sale.mobile}</td>
-                    <td className="py-3 pr-4">{sale.products.length}</td>
-                    <td className="py-3 pr-4">{sale.totalPlates}</td>
-                    <td className="py-3 pr-4">{formatCurrency(sale.grandTotal)}</td>
-                    <td className="py-3 pr-4">{formatCurrency(costPerPlate)}</td>
-                    <td className="py-3 pr-4">{formatCurrency(sellingPerPlate)}</td>
-                    <td className={`py-3 pr-4 font-semibold ${sale.grandTotal - makingCost >= 0 ? 'text-emerald-700' : 'text-red-700'}`}>{formatCurrency(sale.grandTotal - makingCost)}</td>
-                    <td className="py-3 pr-4">{sale.paymentStatus}</td>
-                    <td className="py-3 pr-4">
-                      <div className="flex flex-wrap gap-2">
-                        <button className="muted-btn" type="button" onClick={() => openInvoice(sale)}>View</button>
-                        <button className="muted-btn" type="button" onClick={() => handleEdit(sale.id)}>Edit</button>
-                        <button className="muted-btn" type="button" onClick={() => handleDelete(sale.id)}>Delete</button>
-                        <button className="muted-btn" type="button" onClick={() => void downloadInvoice(sale)} disabled={Boolean(downloadingSaleId)}>
-                          {downloadingSaleId === sale.id ? 'Creating PDF...' : 'Download Invoice'}
-                        </button>
+          <>
+            {/* Mobile Card Layout */}
+            <div className="space-y-3 md:hidden">
+              {filteredSales.map((sale) => {
+                const makingCost = sale.products.reduce((sum, product) => sum + product.quantity * product.purchaseCost, 0)
+                const profit = sale.grandTotal - makingCost
+                const isPaid = sale.paymentStatus === 'Paid'
+                return (
+                  <div key={sale.id} className="rounded-2xl border border-[#E6D7C3] bg-[#FFFDF9] p-4 shadow-2xs">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="truncate text-sm font-extrabold text-[#2B1810]">{sale.customerName}</div>
+                        <div className="mt-0.5 text-[11px] font-medium text-[#7A5C48]">
+                          {sale.id} · {sale.saleDate}
+                        </div>
                       </div>
-                    </td>
-                      </>
-                    })()}
+                      <span
+                        className={`flex-shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${
+                          isPaid
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : sale.paymentStatus === 'Partial'
+                            ? 'bg-amber-100 text-amber-800'
+                            : 'bg-rose-100 text-rose-800'
+                        }`}
+                      >
+                        {sale.paymentStatus}
+                      </span>
+                    </div>
+
+                    <div className="mt-3 grid grid-cols-3 gap-2 rounded-xl bg-[#FAF5EE] p-2.5 text-center">
+                      <div>
+                        <div className="text-[10px] font-bold uppercase text-[#8C664A]">Plates</div>
+                        <div className="text-xs font-extrabold text-[#2B1810]">{sale.totalPlates}</div>
+                      </div>
+                      <div>
+                        <div className="text-[10px] font-bold uppercase text-[#8C664A]">Total</div>
+                        <div className="text-xs font-extrabold text-[#2B1810]">{formatCurrency(sale.grandTotal)}</div>
+                      </div>
+                      <div>
+                        <div className="text-[10px] font-bold uppercase text-[#8C664A]">Profit</div>
+                        <div className={`text-xs font-extrabold ${profit >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
+                          {formatCurrency(profit)}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Action Bar 1: View / Edit / Delete */}
+                    <div className="mt-3 grid grid-cols-3 gap-2">
+                      <button className="muted-btn w-full justify-center py-2 text-xs font-bold" type="button" onClick={() => openInvoice(sale)}>View</button>
+                      <button className="muted-btn w-full justify-center py-2 text-xs font-bold" type="button" onClick={() => handleEdit(sale.id)}>Edit</button>
+                      <button className="muted-btn w-full justify-center py-2 text-xs font-bold text-rose-700" type="button" onClick={() => handleDelete(sale.id)}>Delete</button>
+                    </div>
+
+                    {/* Action Bar 2: Download PDF / Image / Paid-Unpaid */}
+                    <div className="mt-2 grid grid-cols-3 gap-2">
+                      <button
+                        className="rounded-xl border border-[#DFCBB3] bg-white px-2 py-2 text-xs font-bold text-[#5C3317] transition hover:bg-[#FAF5EE]"
+                        type="button"
+                        onClick={() => void downloadInvoice(sale)}
+                        disabled={Boolean(downloadingSaleId)}
+                      >
+                        {downloadingSaleId === sale.id ? 'PDF...' : 'PDF'}
+                      </button>
+                      <button
+                        className="rounded-xl border border-[#DFCBB3] bg-white px-2 py-2 text-xs font-bold text-[#5C3317] transition hover:bg-[#FAF5EE]"
+                        type="button"
+                        onClick={() => void downloadInvoiceImage(sale)}
+                        disabled={Boolean(downloadingImageId)}
+                      >
+                        {downloadingImageId === sale.id ? 'IMG...' : 'Image'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleTogglePayment(sale)}
+                        disabled={togglingPaymentId === sale.id}
+                        className={`rounded-xl px-2 py-2 text-xs font-extrabold transition ${
+                          isPaid
+                            ? 'border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100'
+                            : 'bg-emerald-700 text-white hover:bg-emerald-800'
+                        }`}
+                      >
+                        {togglingPaymentId === sale.id ? 'Saving...' : isPaid ? 'Mark Unpaid' : 'Mark Paid'}
+                      </button>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+
+            {/* Desktop Table Layout */}
+            <div className="hidden overflow-x-auto md:block">
+              <table className="min-w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b border-[#e6f0ee] text-slate-600">
+                    <th className="py-3 pr-4">Sale ID</th>
+                    <th className="py-3 pr-4">Date</th>
+                    <th className="py-3 pr-4">Customer</th>
+                    <th className="py-3 pr-4">Mobile</th>
+                    <th className="py-3 pr-4">Products</th>
+                    <th className="py-3 pr-4">Total Plates</th>
+                    <th className="py-3 pr-4">Total Amount</th>
+                    <th className="py-3 pr-4">Cost / Plate</th>
+                    <th className="py-3 pr-4">Sell / Plate</th>
+                    <th className="py-3 pr-4">Profit</th>
+                    <th className="py-3 pr-4">Payment Status</th>
+                    <th className="py-3 pr-4">Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {filteredSales.map((sale) => (
+                    <tr key={sale.id} className="border-b border-[#edf3f2] align-top">
+                      {(() => {
+                        const makingCost = sale.products.reduce((sum, product) => sum + product.quantity * product.purchaseCost, 0)
+                        const sellingTotal = sale.products.reduce((sum, product) => sum + product.quantity * product.selling, 0)
+                        const costPerPlate = sale.totalPlates > 0 ? makingCost / sale.totalPlates : 0
+                        const sellingPerPlate = sale.totalPlates > 0 ? sellingTotal / sale.totalPlates : 0
+                        const isPaid = sale.paymentStatus === 'Paid'
+                        return <>
+                      <td className="py-3 pr-4 font-medium">{sale.id}</td>
+                      <td className="py-3 pr-4">{sale.saleDate}</td>
+                      <td className="py-3 pr-4">{sale.customerName}</td>
+                      <td className="py-3 pr-4">{sale.mobile}</td>
+                      <td className="py-3 pr-4">{sale.products.length}</td>
+                      <td className="py-3 pr-4">{sale.totalPlates}</td>
+                      <td className="py-3 pr-4">{formatCurrency(sale.grandTotal)}</td>
+                      <td className="py-3 pr-4">{formatCurrency(costPerPlate)}</td>
+                      <td className="py-3 pr-4">{formatCurrency(sellingPerPlate)}</td>
+                      <td className={`py-3 pr-4 font-semibold ${sale.grandTotal - makingCost >= 0 ? 'text-emerald-700' : 'text-red-700'}`}>{formatCurrency(sale.grandTotal - makingCost)}</td>
+                      <td className="py-3 pr-4">
+                        <span
+                          className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                            isPaid
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : sale.paymentStatus === 'Partial'
+                              ? 'bg-amber-100 text-amber-800'
+                              : 'bg-rose-100 text-rose-800'
+                          }`}
+                        >
+                          {sale.paymentStatus}
+                        </span>
+                      </td>
+                      <td className="py-3 pr-4">
+                        <div className="flex flex-col gap-1.5">
+                          {/* Bar 1: View / Edit / Delete */}
+                          <div className="flex flex-wrap gap-1.5">
+                            <button className="muted-btn" type="button" onClick={() => openInvoice(sale)}>View</button>
+                            <button className="muted-btn" type="button" onClick={() => handleEdit(sale.id)}>Edit</button>
+                            <button className="muted-btn text-rose-700" type="button" onClick={() => handleDelete(sale.id)}>Delete</button>
+                          </div>
+                          {/* Bar 2: Download PDF / Image / Paid-Unpaid */}
+                          <div className="flex flex-wrap gap-1.5">
+                            <button className="muted-btn" type="button" onClick={() => void downloadInvoice(sale)} disabled={Boolean(downloadingSaleId)}>
+                              {downloadingSaleId === sale.id ? 'PDF...' : 'PDF'}
+                            </button>
+                            <button className="muted-btn" type="button" onClick={() => void downloadInvoiceImage(sale)} disabled={Boolean(downloadingImageId)}>
+                              {downloadingImageId === sale.id ? 'IMG...' : 'Image'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleTogglePayment(sale)}
+                              disabled={togglingPaymentId === sale.id}
+                              className={`rounded-lg px-2.5 py-1 text-xs font-bold transition ${
+                                isPaid
+                                  ? 'border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100'
+                                  : 'bg-emerald-700 text-white hover:bg-emerald-800'
+                              }`}
+                            >
+                              {togglingPaymentId === sale.id ? 'Saving...' : isPaid ? 'Mark Unpaid' : 'Mark Paid'}
+                            </button>
+                          </div>
+                        </div>
+                      </td>
+                        </>
+                      })()}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
 
@@ -454,8 +635,32 @@ export default function Sales() {
               <div className="mt-5 w-40 border-t border-slate-400 pt-2 text-center text-xs text-slate-500 sm:mt-0">Authorized Signature</div>
             </div>
 
-            <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+            <div className="mt-6 flex flex-col-reverse gap-2.5 sm:flex-row sm:flex-wrap sm:justify-end">
               <button type="button" className="secondary-btn" onClick={closeInvoice}>Close</button>
+              <button
+                type="button"
+                onClick={() => void handleTogglePayment(selectedSale)}
+                disabled={togglingPaymentId === selectedSale.id}
+                className={`rounded-xl px-4 py-2.5 text-sm font-bold transition ${
+                  selectedSale.paymentStatus === 'Paid'
+                    ? 'border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100'
+                    : 'bg-emerald-700 text-white hover:bg-emerald-800'
+                }`}
+              >
+                {togglingPaymentId === selectedSale.id
+                  ? 'Saving...'
+                  : selectedSale.paymentStatus === 'Paid'
+                  ? 'Mark Unpaid'
+                  : 'Mark Paid'}
+              </button>
+              <button
+                type="button"
+                className="secondary-btn"
+                onClick={() => void downloadInvoiceImage(selectedSale)}
+                disabled={Boolean(downloadingImageId)}
+              >
+                {downloadingImageId === selectedSale.id ? 'Creating Image...' : 'Download Image (PNG)'}
+              </button>
               <button type="button" className="primary-btn" onClick={() => void downloadInvoice(selectedSale)} disabled={Boolean(downloadingSaleId)}>
                 {downloadingSaleId === selectedSale.id ? 'Creating PDF...' : 'Download PDF Invoice'}
               </button>

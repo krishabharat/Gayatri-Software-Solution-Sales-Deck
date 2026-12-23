@@ -610,6 +610,21 @@ export async function markCloudSalePaid(sale: Pick<SaleRecord, 'id' | 'grandTota
   }
 }
 
+export async function markCloudSaleUnpaid(sale: Pick<SaleRecord, 'id' | 'grandTotal'>) {
+  const client = requireSupabase()
+  const { error } = await client
+    .from('sales')
+    .update({
+      payment_status: 'Unpaid',
+      amount_paid: 0,
+      remaining: sale.grandTotal
+    })
+    .eq('id', sale.id)
+  if (error) throw error
+  salesCache.invalidate()
+  stockSalesCache.invalidate()
+}
+
 function toOrderQuery(row: Record<string, unknown>, products: OrderQuery['products']): OrderQuery {
   return {
     id: String(row.id),
