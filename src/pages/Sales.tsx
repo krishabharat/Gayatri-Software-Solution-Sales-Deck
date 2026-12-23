@@ -313,14 +313,16 @@ export default function Sales() {
     const isPaid = sale.paymentStatus === 'Paid'
     const isToggling = togglingPaymentId === sale.id
     return (
-      <div className={`flex flex-col gap-2 ${compact ? 'min-w-[235px]' : 'mt-3'}`}>
-        {/* Box 1: View & Edit + Delete */}
+      <div className={`flex flex-col gap-1.5 ${compact ? 'w-[218px]' : 'mt-3'}`}>
+        {/* Box 1: View | Edit + Delete */}
         <div className="flex items-center gap-1.5">
-          <div className="inline-flex flex-1 overflow-hidden rounded-xl border border-[#E6D7C3] bg-[#FAF5EE] p-0.5">
+          <div className="inline-flex flex-1 overflow-hidden rounded-lg border border-[#E6D7C3] bg-[#FAF5EE] p-0.5">
             <button
               type="button"
               onClick={() => openInvoice(sale)}
-              className="flex-1 rounded-[10px] px-2.5 py-1.5 text-xs font-bold text-[#2B1810] transition hover:bg-white"
+              className={`flex-1 whitespace-nowrap rounded-md font-bold text-[#2B1810] transition hover:bg-white ${
+                compact ? 'px-2 py-1 text-[11px]' : 'px-3 py-1.5 text-xs'
+              }`}
             >
               View
             </button>
@@ -328,7 +330,9 @@ export default function Sales() {
             <button
               type="button"
               onClick={() => handleEdit(sale.id)}
-              className="flex-1 rounded-[10px] px-2.5 py-1.5 text-xs font-bold text-[#5C3317] transition hover:bg-white"
+              className={`flex-1 whitespace-nowrap rounded-md font-bold text-[#5C3317] transition hover:bg-white ${
+                compact ? 'px-2 py-1 text-[11px]' : 'px-3 py-1.5 text-xs'
+              }`}
             >
               Edit
             </button>
@@ -336,25 +340,29 @@ export default function Sales() {
           <button
             type="button"
             onClick={() => handleDelete(sale.id)}
-            className="rounded-xl border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-bold text-rose-700 transition hover:bg-rose-100"
+            className={`whitespace-nowrap rounded-lg border border-[#E6D7C3] bg-[#FFFDF9] font-bold text-[#8C4A1F] transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 ${
+              compact ? 'px-2 py-1 text-[11px]' : 'px-3 py-1.5 text-xs'
+            }`}
           >
             Delete
           </button>
         </div>
 
-        {/* Box 2 & Box 3: Invoice (PDF | Image) + Payment (Paid | Unpaid) */}
-        <div className={`grid gap-1.5 ${compact ? 'grid-cols-1' : 'grid-cols-2'}`}>
+        {/* Box 2 & Box 3: Invoice (PDF | Image) & Payment (Paid | Unpaid) */}
+        <div className={`grid gap-1.5 ${compact ? 'grid-cols-2' : 'grid-cols-2'}`}>
           {/* Invoice Box */}
-          <div className="flex items-center justify-between gap-1 rounded-xl border border-[#E6D7C3] bg-[#FAF5EE] p-1">
-            <span className="pl-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[#8C664A]">
-              Inv
+          <div className="flex flex-col gap-1 rounded-lg border border-[#E6D7C3] bg-[#FAF5EE] p-1">
+            <span className="px-1 text-[9px] font-extrabold uppercase tracking-[0.14em] text-[#8C664A]">
+              Invoice
             </span>
-            <div className="inline-flex flex-1 gap-1">
+            <div className="grid grid-cols-2 gap-1">
               <button
                 type="button"
                 onClick={() => void downloadInvoice(sale)}
                 disabled={Boolean(downloadingSaleId)}
-                className="flex-1 rounded-lg bg-white px-2 py-1 text-[11px] font-extrabold text-[#5C3317] shadow-2xs transition hover:bg-[#F5E6D3] disabled:opacity-60"
+                className={`whitespace-nowrap rounded-md border border-[#E6D7C3] bg-[#FFFDF9] font-bold text-[#5C3317] transition hover:bg-[#F5E6D3] disabled:opacity-60 ${
+                  compact ? 'px-1 py-1 text-[10px]' : 'px-2 py-1.5 text-[11px]'
+                }`}
               >
                 {downloadingSaleId === sale.id ? '...' : 'PDF'}
               </button>
@@ -362,29 +370,33 @@ export default function Sales() {
                 type="button"
                 onClick={() => void downloadInvoiceImage(sale)}
                 disabled={Boolean(downloadingImageId)}
-                className="flex-1 rounded-lg bg-[#5C3317] px-2 py-1 text-[11px] font-extrabold text-white shadow-2xs transition hover:bg-[#4A2811] disabled:opacity-60"
+                className={`whitespace-nowrap rounded-md bg-[#5C3317] font-bold text-white transition hover:bg-[#4A2811] disabled:opacity-60 ${
+                  compact ? 'px-1 py-1 text-[10px]' : 'px-2 py-1.5 text-[11px]'
+                }`}
               >
-                {downloadingImageId === sale.id ? '...' : 'Image'}
+                {downloadingImageId === sale.id ? '...' : 'Img'}
               </button>
             </div>
           </div>
 
-          {/* Payment Box */}
-          <div className="flex items-center justify-between gap-1 rounded-xl border border-[#E6D7C3] bg-[#FAF5EE] p-1">
-            <span className="pl-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[#8C664A]">
-              Pay
+          {/* Payment Box (Chocolate Truffle Theme) */}
+          <div className="flex flex-col gap-1 rounded-lg border border-[#E6D7C3] bg-[#FAF5EE] p-1">
+            <span className="px-1 text-[9px] font-extrabold uppercase tracking-[0.14em] text-[#8C664A]">
+              Payment
             </span>
-            <div className="inline-flex flex-1 gap-1">
+            <div className="grid grid-cols-2 gap-1">
               <button
                 type="button"
                 onClick={() => {
                   if (!isPaid) void handleTogglePayment(sale)
                 }}
                 disabled={isToggling || isPaid}
-                className={`flex-1 rounded-lg px-2 py-1 text-[11px] font-extrabold transition ${
+                className={`whitespace-nowrap rounded-md font-bold transition ${
+                  compact ? 'px-1 py-1 text-[10px]' : 'px-2 py-1.5 text-[11px]'
+                } ${
                   isPaid
-                    ? 'bg-emerald-700 text-white shadow-2xs'
-                    : 'bg-white text-[#5C3317] hover:bg-emerald-50'
+                    ? 'bg-gradient-to-r from-[#5C3317] to-[#8C4A1F] text-white shadow-2xs'
+                    : 'border border-[#E6D7C3] bg-[#FFFDF9] text-[#6F452B] hover:bg-[#F5E6D3]'
                 }`}
               >
                 {isToggling && !isPaid ? '...' : 'Paid'}
@@ -395,10 +407,12 @@ export default function Sales() {
                   if (isPaid) void handleTogglePayment(sale)
                 }}
                 disabled={isToggling || !isPaid}
-                className={`flex-1 rounded-lg px-2 py-1 text-[11px] font-extrabold transition ${
+                className={`whitespace-nowrap rounded-md font-bold transition ${
+                  compact ? 'px-1 py-1 text-[10px]' : 'px-2 py-1.5 text-[11px]'
+                } ${
                   !isPaid
-                    ? 'bg-rose-600 text-white shadow-2xs'
-                    : 'bg-white text-[#5C3317] hover:bg-rose-50'
+                    ? 'bg-[#B46528] text-white shadow-2xs'
+                    : 'border border-[#E6D7C3] bg-[#FFFDF9] text-[#6F452B] hover:bg-[#F5E6D3]'
                 }`}
               >
                 {isToggling && isPaid ? '...' : 'Unpaid'}
@@ -463,14 +477,16 @@ export default function Sales() {
     const isPaid = sale.paymentStatus === 'Paid'
     const isToggling = togglingPaymentId === sale.id
     return (
-      <div className={`flex flex-col gap-2 ${compact ? 'min-w-[235px]' : 'mt-3'}`}>
-        {/* Box 1: View & Edit + Delete */}
+      <div className={`flex flex-col gap-1.5 ${compact ? 'w-[218px]' : 'mt-3'}`}>
+        {/* Box 1: View | Edit + Delete */}
         <div className="flex items-center gap-1.5">
-          <div className="inline-flex flex-1 overflow-hidden rounded-xl border border-[#E6D7C3] bg-[#FAF5EE] p-0.5">
+          <div className="inline-flex flex-1 overflow-hidden rounded-lg border border-[#E6D7C3] bg-[#FAF5EE] p-0.5">
             <button
               type="button"
               onClick={() => openInvoice(sale)}
-              className="flex-1 rounded-[10px] px-2.5 py-1.5 text-xs font-bold text-[#2B1810] transition hover:bg-white"
+              className={`flex-1 whitespace-nowrap rounded-md font-bold text-[#2B1810] transition hover:bg-white ${
+                compact ? 'px-2 py-1 text-[11px]' : 'px-3 py-1.5 text-xs'
+              }`}
             >
               View
             </button>
@@ -478,7 +494,9 @@ export default function Sales() {
             <button
               type="button"
               onClick={() => handleEdit(sale.id)}
-              className="flex-1 rounded-[10px] px-2.5 py-1.5 text-xs font-bold text-[#5C3317] transition hover:bg-white"
+              className={`flex-1 whitespace-nowrap rounded-md font-bold text-[#5C3317] transition hover:bg-white ${
+                compact ? 'px-2 py-1 text-[11px]' : 'px-3 py-1.5 text-xs'
+              }`}
             >
               Edit
             </button>
@@ -486,25 +504,29 @@ export default function Sales() {
           <button
             type="button"
             onClick={() => handleDelete(sale.id)}
-            className="rounded-xl border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-bold text-rose-700 transition hover:bg-rose-100"
+            className={`whitespace-nowrap rounded-lg border border-[#E6D7C3] bg-[#FFFDF9] font-bold text-[#8C4A1F] transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 ${
+              compact ? 'px-2 py-1 text-[11px]' : 'px-3 py-1.5 text-xs'
+            }`}
           >
             Delete
           </button>
         </div>
 
-        {/* Box 2 & Box 3: Invoice (PDF | Image) + Payment (Paid | Unpaid) */}
-        <div className={`grid gap-1.5 ${compact ? 'grid-cols-1' : 'grid-cols-2'}`}>
+        {/* Box 2 & Box 3: Invoice (PDF | Image) & Payment (Paid | Unpaid) */}
+        <div className={`grid gap-1.5 ${compact ? 'grid-cols-2' : 'grid-cols-2'}`}>
           {/* Invoice Box */}
-          <div className="flex items-center justify-between gap-1 rounded-xl border border-[#E6D7C3] bg-[#FAF5EE] p-1">
-            <span className="pl-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[#8C664A]">
-              Inv
+          <div className="flex flex-col gap-1 rounded-lg border border-[#E6D7C3] bg-[#FAF5EE] p-1">
+            <span className="px-1 text-[9px] font-extrabold uppercase tracking-[0.14em] text-[#8C664A]">
+              Invoice
             </span>
-            <div className="inline-flex flex-1 gap-1">
+            <div className="grid grid-cols-2 gap-1">
               <button
                 type="button"
                 onClick={() => void downloadInvoice(sale)}
                 disabled={Boolean(downloadingSaleId)}
-                className="flex-1 rounded-lg bg-white px-2 py-1 text-[11px] font-extrabold text-[#5C3317] shadow-2xs transition hover:bg-[#F5E6D3] disabled:opacity-60"
+                className={`whitespace-nowrap rounded-md border border-[#E6D7C3] bg-[#FFFDF9] font-bold text-[#5C3317] transition hover:bg-[#F5E6D3] disabled:opacity-60 ${
+                  compact ? 'px-1 py-1 text-[10px]' : 'px-2 py-1.5 text-[11px]'
+                }`}
               >
                 {downloadingSaleId === sale.id ? '...' : 'PDF'}
               </button>
@@ -512,29 +534,33 @@ export default function Sales() {
                 type="button"
                 onClick={() => void downloadInvoiceImage(sale)}
                 disabled={Boolean(downloadingImageId)}
-                className="flex-1 rounded-lg bg-[#5C3317] px-2 py-1 text-[11px] font-extrabold text-white shadow-2xs transition hover:bg-[#4A2811] disabled:opacity-60"
+                className={`whitespace-nowrap rounded-md bg-[#5C3317] font-bold text-white transition hover:bg-[#4A2811] disabled:opacity-60 ${
+                  compact ? 'px-1 py-1 text-[10px]' : 'px-2 py-1.5 text-[11px]'
+                }`}
               >
-                {downloadingImageId === sale.id ? '...' : 'Image'}
+                {downloadingImageId === sale.id ? '...' : 'Img'}
               </button>
             </div>
           </div>
 
-          {/* Payment Box */}
-          <div className="flex items-center justify-between gap-1 rounded-xl border border-[#E6D7C3] bg-[#FAF5EE] p-1">
-            <span className="pl-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[#8C664A]">
-              Pay
+          {/* Payment Box (Chocolate Truffle Theme) */}
+          <div className="flex flex-col gap-1 rounded-lg border border-[#E6D7C3] bg-[#FAF5EE] p-1">
+            <span className="px-1 text-[9px] font-extrabold uppercase tracking-[0.14em] text-[#8C664A]">
+              Payment
             </span>
-            <div className="inline-flex flex-1 gap-1">
+            <div className="grid grid-cols-2 gap-1">
               <button
                 type="button"
                 onClick={() => {
                   if (!isPaid) void handleTogglePayment(sale)
                 }}
                 disabled={isToggling || isPaid}
-                className={`flex-1 rounded-lg px-2 py-1 text-[11px] font-extrabold transition ${
+                className={`whitespace-nowrap rounded-md font-bold transition ${
+                  compact ? 'px-1 py-1 text-[10px]' : 'px-2 py-1.5 text-[11px]'
+                } ${
                   isPaid
-                    ? 'bg-emerald-700 text-white shadow-2xs'
-                    : 'bg-white text-[#5C3317] hover:bg-emerald-50'
+                    ? 'bg-gradient-to-r from-[#5C3317] to-[#8C4A1F] text-white shadow-2xs'
+                    : 'border border-[#E6D7C3] bg-[#FFFDF9] text-[#6F452B] hover:bg-[#F5E6D3]'
                 }`}
               >
                 {isToggling && !isPaid ? '...' : 'Paid'}
@@ -545,10 +571,12 @@ export default function Sales() {
                   if (isPaid) void handleTogglePayment(sale)
                 }}
                 disabled={isToggling || !isPaid}
-                className={`flex-1 rounded-lg px-2 py-1 text-[11px] font-extrabold transition ${
+                className={`whitespace-nowrap rounded-md font-bold transition ${
+                  compact ? 'px-1 py-1 text-[10px]' : 'px-2 py-1.5 text-[11px]'
+                } ${
                   !isPaid
-                    ? 'bg-rose-600 text-white shadow-2xs'
-                    : 'bg-white text-[#5C3317] hover:bg-rose-50'
+                    ? 'bg-[#B46528] text-white shadow-2xs'
+                    : 'border border-[#E6D7C3] bg-[#FFFDF9] text-[#6F452B] hover:bg-[#F5E6D3]'
                 }`}
               >
                 {isToggling && isPaid ? '...' : 'Unpaid'}
@@ -572,10 +600,10 @@ export default function Sales() {
                       <span
                         className={`flex-shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${
                           isPaid
-                            ? 'bg-emerald-100 text-emerald-800'
+                            ? 'bg-[#5C3317] text-white'
                             : sale.paymentStatus === 'Partial'
-                            ? 'bg-amber-100 text-amber-800'
-                            : 'bg-rose-100 text-rose-800'
+                            ? 'bg-[#F5E6D3] text-[#8C4A1F] border border-[#DFCBB3]'
+                            : 'bg-[#B46528] text-white'
                         }`}
                       >
                         {sale.paymentStatus}
@@ -634,8 +662,8 @@ export default function Sales() {
                         const sellingPerPlate = sale.totalPlates > 0 ? sellingTotal / sale.totalPlates : 0
                         const isPaid = sale.paymentStatus === 'Paid'
                         return <>
-                      <td className="py-3 pr-4 font-medium">{sale.id}</td>
-                      <td className="py-3 pr-4">{sale.saleDate}</td>
+                      <td className="whitespace-nowrap py-3 pr-4 font-medium">{sale.id}</td>
+                      <td className="whitespace-nowrap py-3 pr-4">{sale.saleDate}</td>
                       <td className="py-3 pr-4">{sale.customerName}</td>
                       <td className="py-3 pr-4">{sale.mobile}</td>
                       <td className="py-3 pr-4">{sale.products.length}</td>
@@ -648,10 +676,10 @@ export default function Sales() {
                         <span
                           className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold ${
                             isPaid
-                              ? 'bg-emerald-100 text-emerald-800'
+                              ? 'bg-[#5C3317] text-white'
                               : sale.paymentStatus === 'Partial'
-                              ? 'bg-amber-100 text-amber-800'
-                              : 'bg-rose-100 text-rose-800'
+                              ? 'border border-[#DFCBB3] bg-[#F5E6D3] text-[#8C4A1F]'
+                              : 'bg-[#B46528] text-white'
                           }`}
                         >
                           {sale.paymentStatus}
