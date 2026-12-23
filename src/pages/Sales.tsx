@@ -309,6 +309,107 @@ export default function Sales() {
     ].some((value) => value.toLowerCase().includes(search)))
   }, [sales, search])
 
+  const renderActionBoxes = (sale: SaleRecord, compact = false) => {
+    const isPaid = sale.paymentStatus === 'Paid'
+    const isToggling = togglingPaymentId === sale.id
+    return (
+      <div className={`flex flex-col gap-2 ${compact ? 'min-w-[235px]' : 'mt-3'}`}>
+        {/* Box 1: View & Edit + Delete */}
+        <div className="flex items-center gap-1.5">
+          <div className="inline-flex flex-1 overflow-hidden rounded-xl border border-[#E6D7C3] bg-[#FAF5EE] p-0.5">
+            <button
+              type="button"
+              onClick={() => openInvoice(sale)}
+              className="flex-1 rounded-[10px] px-2.5 py-1.5 text-xs font-bold text-[#2B1810] transition hover:bg-white"
+            >
+              View
+            </button>
+            <div className="my-1 w-px bg-[#E6D7C3]" />
+            <button
+              type="button"
+              onClick={() => handleEdit(sale.id)}
+              className="flex-1 rounded-[10px] px-2.5 py-1.5 text-xs font-bold text-[#5C3317] transition hover:bg-white"
+            >
+              Edit
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={() => handleDelete(sale.id)}
+            className="rounded-xl border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-bold text-rose-700 transition hover:bg-rose-100"
+          >
+            Delete
+          </button>
+        </div>
+
+        {/* Box 2 & Box 3: Invoice (PDF | Image) + Payment (Paid | Unpaid) */}
+        <div className={`grid gap-1.5 ${compact ? 'grid-cols-1' : 'grid-cols-2'}`}>
+          {/* Invoice Box */}
+          <div className="flex items-center justify-between gap-1 rounded-xl border border-[#E6D7C3] bg-[#FAF5EE] p-1">
+            <span className="pl-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[#8C664A]">
+              Inv
+            </span>
+            <div className="inline-flex flex-1 gap-1">
+              <button
+                type="button"
+                onClick={() => void downloadInvoice(sale)}
+                disabled={Boolean(downloadingSaleId)}
+                className="flex-1 rounded-lg bg-white px-2 py-1 text-[11px] font-extrabold text-[#5C3317] shadow-2xs transition hover:bg-[#F5E6D3] disabled:opacity-60"
+              >
+                {downloadingSaleId === sale.id ? '...' : 'PDF'}
+              </button>
+              <button
+                type="button"
+                onClick={() => void downloadInvoiceImage(sale)}
+                disabled={Boolean(downloadingImageId)}
+                className="flex-1 rounded-lg bg-[#5C3317] px-2 py-1 text-[11px] font-extrabold text-white shadow-2xs transition hover:bg-[#4A2811] disabled:opacity-60"
+              >
+                {downloadingImageId === sale.id ? '...' : 'Image'}
+              </button>
+            </div>
+          </div>
+
+          {/* Payment Box */}
+          <div className="flex items-center justify-between gap-1 rounded-xl border border-[#E6D7C3] bg-[#FAF5EE] p-1">
+            <span className="pl-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[#8C664A]">
+              Pay
+            </span>
+            <div className="inline-flex flex-1 gap-1">
+              <button
+                type="button"
+                onClick={() => {
+                  if (!isPaid) void handleTogglePayment(sale)
+                }}
+                disabled={isToggling || isPaid}
+                className={`flex-1 rounded-lg px-2 py-1 text-[11px] font-extrabold transition ${
+                  isPaid
+                    ? 'bg-emerald-700 text-white shadow-2xs'
+                    : 'bg-white text-[#5C3317] hover:bg-emerald-50'
+                }`}
+              >
+                {isToggling && !isPaid ? '...' : 'Paid'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (isPaid) void handleTogglePayment(sale)
+                }}
+                disabled={isToggling || !isPaid}
+                className={`flex-1 rounded-lg px-2 py-1 text-[11px] font-extrabold transition ${
+                  !isPaid
+                    ? 'bg-rose-600 text-white shadow-2xs'
+                    : 'bg-white text-[#5C3317] hover:bg-rose-50'
+                }`}
+              >
+                {isToggling && isPaid ? '...' : 'Unpaid'}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-6">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -358,7 +459,108 @@ export default function Sales() {
                 const makingCost = sale.products.reduce((sum, product) => sum + product.quantity * product.purchaseCost, 0)
                 const profit = sale.grandTotal - makingCost
                 const isPaid = sale.paymentStatus === 'Paid'
-                return (
+                const renderActionBoxes = (sale: SaleRecord, compact = false) => {
+    const isPaid = sale.paymentStatus === 'Paid'
+    const isToggling = togglingPaymentId === sale.id
+    return (
+      <div className={`flex flex-col gap-2 ${compact ? 'min-w-[235px]' : 'mt-3'}`}>
+        {/* Box 1: View & Edit + Delete */}
+        <div className="flex items-center gap-1.5">
+          <div className="inline-flex flex-1 overflow-hidden rounded-xl border border-[#E6D7C3] bg-[#FAF5EE] p-0.5">
+            <button
+              type="button"
+              onClick={() => openInvoice(sale)}
+              className="flex-1 rounded-[10px] px-2.5 py-1.5 text-xs font-bold text-[#2B1810] transition hover:bg-white"
+            >
+              View
+            </button>
+            <div className="my-1 w-px bg-[#E6D7C3]" />
+            <button
+              type="button"
+              onClick={() => handleEdit(sale.id)}
+              className="flex-1 rounded-[10px] px-2.5 py-1.5 text-xs font-bold text-[#5C3317] transition hover:bg-white"
+            >
+              Edit
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={() => handleDelete(sale.id)}
+            className="rounded-xl border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-bold text-rose-700 transition hover:bg-rose-100"
+          >
+            Delete
+          </button>
+        </div>
+
+        {/* Box 2 & Box 3: Invoice (PDF | Image) + Payment (Paid | Unpaid) */}
+        <div className={`grid gap-1.5 ${compact ? 'grid-cols-1' : 'grid-cols-2'}`}>
+          {/* Invoice Box */}
+          <div className="flex items-center justify-between gap-1 rounded-xl border border-[#E6D7C3] bg-[#FAF5EE] p-1">
+            <span className="pl-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[#8C664A]">
+              Inv
+            </span>
+            <div className="inline-flex flex-1 gap-1">
+              <button
+                type="button"
+                onClick={() => void downloadInvoice(sale)}
+                disabled={Boolean(downloadingSaleId)}
+                className="flex-1 rounded-lg bg-white px-2 py-1 text-[11px] font-extrabold text-[#5C3317] shadow-2xs transition hover:bg-[#F5E6D3] disabled:opacity-60"
+              >
+                {downloadingSaleId === sale.id ? '...' : 'PDF'}
+              </button>
+              <button
+                type="button"
+                onClick={() => void downloadInvoiceImage(sale)}
+                disabled={Boolean(downloadingImageId)}
+                className="flex-1 rounded-lg bg-[#5C3317] px-2 py-1 text-[11px] font-extrabold text-white shadow-2xs transition hover:bg-[#4A2811] disabled:opacity-60"
+              >
+                {downloadingImageId === sale.id ? '...' : 'Image'}
+              </button>
+            </div>
+          </div>
+
+          {/* Payment Box */}
+          <div className="flex items-center justify-between gap-1 rounded-xl border border-[#E6D7C3] bg-[#FAF5EE] p-1">
+            <span className="pl-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[#8C664A]">
+              Pay
+            </span>
+            <div className="inline-flex flex-1 gap-1">
+              <button
+                type="button"
+                onClick={() => {
+                  if (!isPaid) void handleTogglePayment(sale)
+                }}
+                disabled={isToggling || isPaid}
+                className={`flex-1 rounded-lg px-2 py-1 text-[11px] font-extrabold transition ${
+                  isPaid
+                    ? 'bg-emerald-700 text-white shadow-2xs'
+                    : 'bg-white text-[#5C3317] hover:bg-emerald-50'
+                }`}
+              >
+                {isToggling && !isPaid ? '...' : 'Paid'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (isPaid) void handleTogglePayment(sale)
+                }}
+                disabled={isToggling || !isPaid}
+                className={`flex-1 rounded-lg px-2 py-1 text-[11px] font-extrabold transition ${
+                  !isPaid
+                    ? 'bg-rose-600 text-white shadow-2xs'
+                    : 'bg-white text-[#5C3317] hover:bg-rose-50'
+                }`}
+              >
+                {isToggling && isPaid ? '...' : 'Unpaid'}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  return (
                   <div key={sale.id} className="rounded-2xl border border-[#E6D7C3] bg-[#FFFDF9] p-4 shadow-2xs">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
@@ -397,44 +599,7 @@ export default function Sales() {
                       </div>
                     </div>
 
-                    {/* Action Bar 1: View / Edit / Delete */}
-                    <div className="mt-3 grid grid-cols-3 gap-2">
-                      <button className="muted-btn w-full justify-center py-2 text-xs font-bold" type="button" onClick={() => openInvoice(sale)}>View</button>
-                      <button className="muted-btn w-full justify-center py-2 text-xs font-bold" type="button" onClick={() => handleEdit(sale.id)}>Edit</button>
-                      <button className="muted-btn w-full justify-center py-2 text-xs font-bold text-rose-700" type="button" onClick={() => handleDelete(sale.id)}>Delete</button>
-                    </div>
-
-                    {/* Action Bar 2: Download PDF / Image / Paid-Unpaid */}
-                    <div className="mt-2 grid grid-cols-3 gap-2">
-                      <button
-                        className="rounded-xl border border-[#DFCBB3] bg-white px-2 py-2 text-xs font-bold text-[#5C3317] transition hover:bg-[#FAF5EE]"
-                        type="button"
-                        onClick={() => void downloadInvoice(sale)}
-                        disabled={Boolean(downloadingSaleId)}
-                      >
-                        {downloadingSaleId === sale.id ? 'PDF...' : 'PDF'}
-                      </button>
-                      <button
-                        className="rounded-xl border border-[#DFCBB3] bg-white px-2 py-2 text-xs font-bold text-[#5C3317] transition hover:bg-[#FAF5EE]"
-                        type="button"
-                        onClick={() => void downloadInvoiceImage(sale)}
-                        disabled={Boolean(downloadingImageId)}
-                      >
-                        {downloadingImageId === sale.id ? 'IMG...' : 'Image'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void handleTogglePayment(sale)}
-                        disabled={togglingPaymentId === sale.id}
-                        className={`rounded-xl px-2 py-2 text-xs font-extrabold transition ${
-                          isPaid
-                            ? 'border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100'
-                            : 'bg-emerald-700 text-white hover:bg-emerald-800'
-                        }`}
-                      >
-                        {togglingPaymentId === sale.id ? 'Saving...' : isPaid ? 'Mark Unpaid' : 'Mark Paid'}
-                      </button>
-                    </div>
+                    {renderActionBoxes(sale, false)}
                   </div>
                 )
               })}
@@ -493,35 +658,7 @@ export default function Sales() {
                         </span>
                       </td>
                       <td className="py-3 pr-4">
-                        <div className="flex flex-col gap-1.5">
-                          {/* Bar 1: View / Edit / Delete */}
-                          <div className="flex flex-wrap gap-1.5">
-                            <button className="muted-btn" type="button" onClick={() => openInvoice(sale)}>View</button>
-                            <button className="muted-btn" type="button" onClick={() => handleEdit(sale.id)}>Edit</button>
-                            <button className="muted-btn text-rose-700" type="button" onClick={() => handleDelete(sale.id)}>Delete</button>
-                          </div>
-                          {/* Bar 2: Download PDF / Image / Paid-Unpaid */}
-                          <div className="flex flex-wrap gap-1.5">
-                            <button className="muted-btn" type="button" onClick={() => void downloadInvoice(sale)} disabled={Boolean(downloadingSaleId)}>
-                              {downloadingSaleId === sale.id ? 'PDF...' : 'PDF'}
-                            </button>
-                            <button className="muted-btn" type="button" onClick={() => void downloadInvoiceImage(sale)} disabled={Boolean(downloadingImageId)}>
-                              {downloadingImageId === sale.id ? 'IMG...' : 'Image'}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => void handleTogglePayment(sale)}
-                              disabled={togglingPaymentId === sale.id}
-                              className={`rounded-lg px-2.5 py-1 text-xs font-bold transition ${
-                                isPaid
-                                  ? 'border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100'
-                                  : 'bg-emerald-700 text-white hover:bg-emerald-800'
-                              }`}
-                            >
-                              {togglingPaymentId === sale.id ? 'Saving...' : isPaid ? 'Mark Unpaid' : 'Mark Paid'}
-                            </button>
-                          </div>
-                        </div>
+                        {renderActionBoxes(sale, true)}
                       </td>
                         </>
                       })()}
