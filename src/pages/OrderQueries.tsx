@@ -10,7 +10,7 @@ function localDateInputValue() {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
 }
 
-export default function OrderQueries() {
+export default function OrderQueries({ embeddedMode = 'full' }: { embeddedMode?: 'full' | 'form-only' | 'list-only' }) {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const editingId = searchParams.get('id')
@@ -278,17 +278,20 @@ export default function OrderQueries() {
   }
 
   return (
-    <div className="space-y-6 pb-8">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#7d8d89]">Customer order management</div>
-          <h2 className="mt-1 text-2xl font-semibold tracking-[-0.04em]">{editingId ? 'Edit Customer Query' : 'New Customer Query'}</h2>
-          <p className="mt-1 text-sm text-slate-500">Capture customer requirements, product quantities, delivery, and payment in one place.</p>
-        </div>
-        <Link to="/sales" className="secondary-btn">Back to Sales</Link>
-      </header>
+    <div className={embeddedMode === 'full' ? 'space-y-6 pb-8' : 'space-y-6'}>
+      {embeddedMode === 'full' && (
+        <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#7d8d89]">Customer order management</div>
+            <h2 className="mt-1 text-2xl font-semibold tracking-[-0.04em]">{editingId ? 'Edit Customer Query' : 'New Customer Query'}</h2>
+            <p className="mt-1 text-sm text-slate-500">Capture customer requirements, product quantities, delivery, and payment in one place.</p>
+          </div>
+          <Link to="/sales" className="secondary-btn">Back to Sales</Link>
+        </header>
+      )}
       {error && <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{error}</div>}
       {isLoading && <div role="status" className="rounded-2xl border border-[#d9eee8] bg-[#f3fbf8] px-4 py-3 text-sm font-semibold text-[#285d50]">Loading customer and product records…</div>}
+      {embeddedMode !== 'list-only' && (
       <form onSubmit={submit} className="space-y-6 pb-32 sm:pb-0">
         <section className="app-surface p-5 sm:p-6">
           <div className="mb-4">
@@ -423,7 +426,7 @@ export default function OrderQueries() {
               Review order total &rarr; <strong className="text-[#2B1810]">{formatCurrency(totals.grandTotal)}</strong> ({stage})
             </div>
             <div className="flex flex-col gap-2.5 sm:flex-row">
-              <button type="button" className="secondary-btn" onClick={() => navigate('/orders')}>Cancel</button>
+              <button type="button" className="secondary-btn" onClick={() => navigate('/sales?tab=queries')}>Cancel</button>
               <button type="submit" className="primary-btn" disabled={saving || isLoading || !customerName.trim() || !mobile.trim() || !deliveryDate}>
                 {saving ? 'Saving query…' : editingId ? 'Update Query' : stage === 'Delivered' ? 'Save Query & Create Sale' : '✓ Confirm & Save Query'}
               </button>
@@ -431,7 +434,9 @@ export default function OrderQueries() {
           </div>
         </div>
       </form>
+      )}
 
+      {embeddedMode !== 'form-only' && (
       <section className="app-surface overflow-hidden p-5 sm:p-6">
         <div className="mb-4 flex items-center justify-between">
           <div><h3 className="section-title">Saved Customer Queries</h3><p className="mt-1 text-sm text-slate-500">Review, edit, and download customer order details.</p></div>
@@ -484,7 +489,7 @@ export default function OrderQueries() {
                     </button>
                   )}
                   <button className="muted-btn" type="button" onClick={() => void downloadQueryImage(order)} disabled={Boolean(downloadingImageId)}>{downloadingImageId === order.id ? 'Creating image…' : 'Download PNG'}</button>
-                  <Link className="muted-btn" to={`/orders?id=${order.id}`}>Edit</Link>
+                  <Link className="muted-btn" to={`/sales/new?mode=query&id=${order.id}`}>Edit</Link>
                   {order.saleId && <Link className="muted-btn" to={`/sales?search=${encodeURIComponent(order.saleId)}`}>Sale Invoice</Link>}
                   <button type="button" className="muted-btn text-red-600" onClick={() => void remove(order.id)}>Delete</button>
                 </div>
@@ -493,6 +498,7 @@ export default function OrderQueries() {
           </div>
         )}
       </section>
+      )}
     </div>
   )
 }

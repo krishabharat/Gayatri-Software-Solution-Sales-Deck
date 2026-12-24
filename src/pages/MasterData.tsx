@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { deleteCloudCustomer, deleteCloudSupplier, describeCloudError, getCloudCustomers, getCloudSuppliers, saveCloudCustomer, saveCloudSupplier } from '../utils/cloudStorage'
 
 type Mode = 'customers' | 'suppliers'
@@ -34,7 +34,16 @@ const SEEDED_SUPPLIERS: EnrichedRecord[] = [
 ]
 
 export default function MasterData({ mode }: { mode: Mode }) {
-  const isCustomer = mode === 'customers'
+  const [searchParams, setSearchParams] = useSearchParams()
+  const activeMode: Mode = searchParams.get('tab') === 'suppliers' ? 'suppliers' : mode
+  const isCustomer = activeMode === 'customers'
+
+  const switchMode = (next: Mode) => {
+    const params = new URLSearchParams(searchParams)
+    if (next === 'suppliers') params.set('tab', 'suppliers')
+    else params.delete('tab')
+    setSearchParams(params, { replace: true })
+  }
   const [records, setRecords] = useState<EnrichedRecord[]>([])
   const [name, setName] = useState('')
   const [mobile, setMobile] = useState('')
@@ -131,7 +140,7 @@ export default function MasterData({ mode }: { mode: Mode }) {
       const apiEndpoint = isCustomer ? `http://localhost:8000/api/customers/${id}` : `http://localhost:8000/api/suppliers/${id}`
       try {
         await fetch(apiEndpoint, { method: 'DELETE' })
-      } catch {}
+      } catch { }
 
       // Cloud storage delete
       if (isCustomer) await deleteCloudCustomer(id)
@@ -168,13 +177,36 @@ export default function MasterData({ mode }: { mode: Mode }) {
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="inline-flex rounded-2xl border border-[#E6D7C3] bg-[#FAF5EE] p-1">
+              <button
+                type="button"
+                onClick={() => switchMode('customers')}
+                className={`rounded-xl px-3.5 py-1.5 text-xs font-extrabold transition ${
+                  isCustomer
+                    ? 'bg-gradient-to-r from-[#5C3317] to-[#8C4A1F] text-white shadow-2xs'
+                    : 'text-[#5C3317] hover:bg-white/70'
+                }`}
+              >
+                Customers (Users)
+              </button>
+              <button
+                type="button"
+                onClick={() => switchMode('suppliers')}
+                className={`rounded-xl px-3.5 py-1.5 text-xs font-extrabold transition ${
+                  !isCustomer
+                    ? 'bg-gradient-to-r from-[#5C3317] to-[#8C4A1F] text-white shadow-2xs'
+                    : 'text-[#5C3317] hover:bg-white/70'
+                }`}
+              >
+                Suppliers
+              </button>
+            </div>
             <Link
               to="/ai-chat"
-              className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-slate-800"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#5C3317] px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#4A2811]"
             >
-              <span>✨</span>
-              <span>Ask AI About Clients</span>
+              <span>Ask OVIA AI</span>
             </Link>
           </div>
         </div>

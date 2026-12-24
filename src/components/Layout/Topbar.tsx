@@ -37,7 +37,6 @@ const mobileQuickIcons: Array<{
   { to: '/customers', label: 'Users', icon: <UserOutlineIcon className="h-4 w-4" />, match: ['/customers', '/suppliers'] },
   { to: '/inventory', label: 'Inventory', icon: <InventoryCycleIcon className="h-4 w-4" />, match: ['/inventory', '/inventory/add', '/inventory/product-master'] },
   { to: '/expenses', label: 'Finance', icon: <FinanceCycleIcon className="h-4 w-4" />, match: ['/expenses'] },
-  { to: '/orders', label: 'Queries', icon: <span className="text-sm leading-none">📋</span>, match: ['/orders'] },
   { to: '/ai-chat', label: 'AI', icon: <AIChatBotIcon className="h-4 w-4" />, match: ['/ai-chat'] },
   { to: '/reports', label: 'Reports', icon: <span className="text-sm leading-none">📊</span>, match: ['/reports'] }
 ]

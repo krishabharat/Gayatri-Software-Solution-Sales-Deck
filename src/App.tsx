@@ -11,7 +11,6 @@ const NewSale = lazy(() => import('./pages/NewSale'))
 const ProductMaster = lazy(() => import('./pages/ProductMaster'))
 const AddInventory = lazy(() => import('./pages/AddInventory'))
 const Reports = lazy(() => import('./pages/Reports'))
-const OrderQueries = lazy(() => import('./pages/OrderQueries'))
 const BusinessExpenses = lazy(() => import('./pages/BusinessExpenses'))
 const MasterData = lazy(() => import('./pages/MasterData'))
 const AIChatPage = lazy(() => import('./pages/AIChatPage'))
@@ -43,10 +42,10 @@ export default function App() {
                 <Route path="/inventory/add" element={<AddInventory />} />
                 <Route path="/inventory/product-master" element={<ProductMaster />} />
                 <Route path="/reports" element={<Reports />} />
-                <Route path="/orders" element={<OrderQueries />} />
+                <Route path="/orders" element={<Navigate to="/sales?tab=queries" replace />} />
                 <Route path="/expenses" element={<BusinessExpenses />} />
                 <Route path="/customers" element={<MasterData mode="customers" />} />
-                <Route path="/suppliers" element={<MasterData mode="suppliers" />} />
+                <Route path="/suppliers" element={<Navigate to="/customers?tab=suppliers" replace />} />
               </Routes>
             </Suspense>
           </main>

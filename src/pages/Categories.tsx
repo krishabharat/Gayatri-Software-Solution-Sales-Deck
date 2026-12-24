@@ -31,7 +31,7 @@ const GROUPS: CategoryGroup[] = [
       { to: '/sales/new', title: 'New Sale', subtitle: 'Create invoice fast', icon: <SalesTagIcon className="h-6 w-6" />, badge: 'FAST' },
       { to: '/ai-chat', title: 'OVIA AI', subtitle: 'OVIA Search + Quick Sale', icon: <AIChatBotIcon className="h-6 w-6" />, badge: 'OVIA' },
       { to: '/sales', title: 'All Sales', subtitle: 'Invoices & dues', icon: <SalesTagIcon className="h-6 w-6" /> },
-      { to: '/orders', title: 'Queries', subtitle: 'Orders & delivery', icon: <span className="text-xl">📋</span> },
+      { to: '/sales?tab=queries', title: 'Queries', subtitle: 'Orders & delivery', icon: <span className="text-xl">📋</span> },
       { to: '/inventory', title: 'Inventory', subtitle: 'Products & stock', icon: <InventoryCycleIcon className="h-6 w-6" /> },
       { to: '/customers', title: 'Users', subtitle: 'Saved buyers', icon: <UserOutlineIcon className="h-6 w-6" /> },
       { to: '/expenses', title: 'Finance', subtitle: 'Rent, bills & fuel', icon: <FinanceCycleIcon className="h-6 w-6" /> },
@@ -45,7 +45,7 @@ const GROUPS: CategoryGroup[] = [
     items: [
       { to: '/sales/new', title: 'New Sale Invoice', subtitle: 'Add customer & items', icon: <SalesTagIcon className="h-6 w-6" /> },
       { to: '/sales', title: 'Sales History', subtitle: 'View & edit bills', icon: <SalesTagIcon className="h-6 w-6" /> },
-      { to: '/orders', title: 'Customer Queries', subtitle: 'Advance bookings', icon: <span className="text-xl">📋</span> },
+      { to: '/sales?tab=queries', title: 'Customer Queries', subtitle: 'Advance bookings', icon: <span className="text-xl">📋</span> },
       { to: '/ai-chat?q=Show%20unpaid%20dues', title: 'Pending Dues', subtitle: 'Unpaid balances', icon: <FinanceCycleIcon className="h-6 w-6" /> }
     ]
   },

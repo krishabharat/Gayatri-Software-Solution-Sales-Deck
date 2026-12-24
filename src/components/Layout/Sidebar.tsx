@@ -4,12 +4,10 @@ import { AIChatBotIcon, FinanceCycleIcon, InventoryCycleIcon, SalesTagIcon, User
 const navItems = [
   { to: '/home', label: 'HOME', icon: 'home' },
   { to: '/ai-chat', label: 'OVIA AI', icon: 'aichat', badge: 'OVIA' },
-  { to: '/sales', label: 'SALES', icon: 'sales' },
+  { to: '/sales', label: 'SALES & QUERIES', icon: 'sales' },
   { to: '/inventory', label: 'INVENTORY', icon: 'inventory' },
-  { to: '/orders', label: 'CUSTOMER QUERIES', icon: 'orders' },
   { to: '/expenses', label: 'EXPENSES', icon: 'expenses' },
-  { to: '/customers', label: 'CUSTOMERS', icon: 'customers' },
-  { to: '/suppliers', label: 'SUPPLIERS', icon: 'suppliers' },
+  { to: '/customers', label: 'USERS & SUPPLIERS', icon: 'customers' },
   { to: '/reports', label: 'REPORTS', icon: 'reports' }
 ]
 
