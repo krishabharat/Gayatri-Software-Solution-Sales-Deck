@@ -12,7 +12,7 @@ import {
   markCloudSaleUnpaid,
   migrateLegacySaleIds
 } from '../utils/cloudStorage'
-import { downloadSaleInvoicePng } from '../utils/invoiceImage'
+import { buildInvoiceFileName, downloadSaleInvoicePng } from '../utils/invoiceImage'
 
 const filters = ['Search', 'Date', 'Payment']
 
@@ -270,8 +270,7 @@ export default function Sales() {
         doc.setTextColor(...muted)
         doc.text(`Page ${page} of ${pageCount}`, right, pageFooterY, { align: 'right' })
       }
-      const safeId = sale.id.replace(/[^a-zA-Z0-9_-]/g, '-')
-      doc.save(`Sai-Gayatri-Invoice-${safeId}.pdf`)
+      doc.save(buildInvoiceFileName(sale, 'pdf'))
     } catch (downloadError) {
       setError(describeCloudError(downloadError, 'Unable to generate the invoice PDF. Please try again.'))
     } finally {
@@ -313,7 +312,7 @@ export default function Sales() {
     const isPaid = sale.paymentStatus === 'Paid'
     const isToggling = togglingPaymentId === sale.id
     return (
-      <div className={`flex flex-col gap-1.5 ${compact ? 'w-[218px]' : 'mt-3'}`}>
+      <div className={`flex flex-col gap-1.5 ${compact ? 'w-[258px]' : 'mt-3 w-full'}`}>
         {/* Box 1: View | Edit + Delete */}
         <div className="flex items-center gap-1.5">
           <div className="inline-flex flex-1 overflow-hidden rounded-lg border border-[#E6D7C3] bg-[#FAF5EE] p-0.5">
@@ -340,19 +339,19 @@ export default function Sales() {
           <button
             type="button"
             onClick={() => handleDelete(sale.id)}
-            className={`whitespace-nowrap rounded-lg border border-[#E6D7C3] bg-[#FFFDF9] font-bold text-[#8C4A1F] transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 ${
-              compact ? 'px-2 py-1 text-[11px]' : 'px-3 py-1.5 text-xs'
+            className={`whitespace-nowrap rounded-lg border border-rose-200 bg-rose-50 font-bold text-rose-700 transition hover:bg-rose-100 ${
+              compact ? 'px-2.5 py-1 text-[11px]' : 'px-3 py-1.5 text-xs'
             }`}
           >
             Delete
           </button>
         </div>
 
-        {/* Box 2 & Box 3: Invoice (PDF | Image) & Payment (Paid | Unpaid) */}
-        <div className={`grid gap-1.5 ${compact ? 'grid-cols-2' : 'grid-cols-2'}`}>
+        {/* Box 2 & Box 3: Invoice (PDF | Img) & Payment (Paid | Unpaid) */}
+        <div className="grid grid-cols-[0.9fr_1.1fr] gap-1.5">
           {/* Invoice Box */}
-          <div className="flex flex-col gap-1 rounded-lg border border-[#E6D7C3] bg-[#FAF5EE] p-1">
-            <span className="px-1 text-[9px] font-extrabold uppercase tracking-[0.14em] text-[#8C664A]">
+          <div className="flex min-w-0 flex-col gap-1 rounded-lg border border-[#E6D7C3] bg-[#FAF5EE] p-1">
+            <span className="px-1 text-[9px] font-extrabold uppercase tracking-[0.12em] text-[#8C664A]">
               Invoice
             </span>
             <div className="grid grid-cols-2 gap-1">
@@ -360,8 +359,8 @@ export default function Sales() {
                 type="button"
                 onClick={() => void downloadInvoice(sale)}
                 disabled={Boolean(downloadingSaleId)}
-                className={`whitespace-nowrap rounded-md border border-[#E6D7C3] bg-[#FFFDF9] font-bold text-[#5C3317] transition hover:bg-[#F5E6D3] disabled:opacity-60 ${
-                  compact ? 'px-1 py-1 text-[10px]' : 'px-2 py-1.5 text-[11px]'
+                className={`min-w-0 whitespace-nowrap rounded-md border border-[#E6D7C3] bg-[#FFFDF9] text-center font-bold text-[#5C3317] transition hover:bg-[#F5E6D3] disabled:opacity-60 ${
+                  compact ? 'px-1 py-1 text-[10px]' : 'px-1.5 py-1.5 text-[11px]'
                 }`}
               >
                 {downloadingSaleId === sale.id ? '...' : 'PDF'}
@@ -370,8 +369,8 @@ export default function Sales() {
                 type="button"
                 onClick={() => void downloadInvoiceImage(sale)}
                 disabled={Boolean(downloadingImageId)}
-                className={`whitespace-nowrap rounded-md bg-[#5C3317] font-bold text-white transition hover:bg-[#4A2811] disabled:opacity-60 ${
-                  compact ? 'px-1 py-1 text-[10px]' : 'px-2 py-1.5 text-[11px]'
+                className={`min-w-0 whitespace-nowrap rounded-md bg-[#5C3317] text-center font-bold text-white transition hover:bg-[#4A2811] disabled:opacity-60 ${
+                  compact ? 'px-1 py-1 text-[10px]' : 'px-1.5 py-1.5 text-[11px]'
                 }`}
               >
                 {downloadingImageId === sale.id ? '...' : 'Img'}
@@ -379,24 +378,24 @@ export default function Sales() {
             </div>
           </div>
 
-          {/* Payment Box (Chocolate Truffle Theme) */}
-          <div className="flex flex-col gap-1 rounded-lg border border-[#E6D7C3] bg-[#FAF5EE] p-1">
-            <span className="px-1 text-[9px] font-extrabold uppercase tracking-[0.14em] text-[#8C664A]">
+          {/* Payment Box (Green Paid / Red Unpaid) */}
+          <div className="flex min-w-0 flex-col gap-1 rounded-lg border border-[#E6D7C3] bg-[#FAF5EE] p-1">
+            <span className="px-1 text-[9px] font-extrabold uppercase tracking-[0.12em] text-[#8C664A]">
               Payment
             </span>
-            <div className="grid grid-cols-2 gap-1">
+            <div className="grid grid-cols-[0.85fr_1.15fr] gap-1">
               <button
                 type="button"
                 onClick={() => {
                   if (!isPaid) void handleTogglePayment(sale)
                 }}
                 disabled={isToggling || isPaid}
-                className={`whitespace-nowrap rounded-md font-bold transition ${
-                  compact ? 'px-1 py-1 text-[10px]' : 'px-2 py-1.5 text-[11px]'
+                className={`min-w-0 whitespace-nowrap rounded-md text-center font-bold transition ${
+                  compact ? 'px-1 py-1 text-[10px]' : 'px-1.5 py-1.5 text-[11px]'
                 } ${
                   isPaid
-                    ? 'bg-gradient-to-r from-[#5C3317] to-[#8C4A1F] text-white shadow-2xs'
-                    : 'border border-[#E6D7C3] bg-[#FFFDF9] text-[#6F452B] hover:bg-[#F5E6D3]'
+                    ? 'bg-emerald-700 text-white shadow-2xs'
+                    : 'border border-[#E6D7C3] bg-[#FFFDF9] text-[#5C3317] hover:bg-emerald-50'
                 }`}
               >
                 {isToggling && !isPaid ? '...' : 'Paid'}
@@ -407,12 +406,12 @@ export default function Sales() {
                   if (isPaid) void handleTogglePayment(sale)
                 }}
                 disabled={isToggling || !isPaid}
-                className={`whitespace-nowrap rounded-md font-bold transition ${
-                  compact ? 'px-1 py-1 text-[10px]' : 'px-2 py-1.5 text-[11px]'
+                className={`min-w-0 whitespace-nowrap rounded-md text-center font-bold transition ${
+                  compact ? 'px-1 py-1 text-[10px]' : 'px-1.5 py-1.5 text-[11px]'
                 } ${
                   !isPaid
-                    ? 'bg-[#B46528] text-white shadow-2xs'
-                    : 'border border-[#E6D7C3] bg-[#FFFDF9] text-[#6F452B] hover:bg-[#F5E6D3]'
+                    ? 'bg-rose-600 text-white shadow-2xs'
+                    : 'border border-[#E6D7C3] bg-[#FFFDF9] text-[#5C3317] hover:bg-rose-50'
                 }`}
               >
                 {isToggling && isPaid ? '...' : 'Unpaid'}
@@ -477,7 +476,7 @@ export default function Sales() {
     const isPaid = sale.paymentStatus === 'Paid'
     const isToggling = togglingPaymentId === sale.id
     return (
-      <div className={`flex flex-col gap-1.5 ${compact ? 'w-[218px]' : 'mt-3'}`}>
+      <div className={`flex flex-col gap-1.5 ${compact ? 'w-[258px]' : 'mt-3 w-full'}`}>
         {/* Box 1: View | Edit + Delete */}
         <div className="flex items-center gap-1.5">
           <div className="inline-flex flex-1 overflow-hidden rounded-lg border border-[#E6D7C3] bg-[#FAF5EE] p-0.5">
@@ -504,19 +503,19 @@ export default function Sales() {
           <button
             type="button"
             onClick={() => handleDelete(sale.id)}
-            className={`whitespace-nowrap rounded-lg border border-[#E6D7C3] bg-[#FFFDF9] font-bold text-[#8C4A1F] transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 ${
-              compact ? 'px-2 py-1 text-[11px]' : 'px-3 py-1.5 text-xs'
+            className={`whitespace-nowrap rounded-lg border border-rose-200 bg-rose-50 font-bold text-rose-700 transition hover:bg-rose-100 ${
+              compact ? 'px-2.5 py-1 text-[11px]' : 'px-3 py-1.5 text-xs'
             }`}
           >
             Delete
           </button>
         </div>
 
-        {/* Box 2 & Box 3: Invoice (PDF | Image) & Payment (Paid | Unpaid) */}
-        <div className={`grid gap-1.5 ${compact ? 'grid-cols-2' : 'grid-cols-2'}`}>
+        {/* Box 2 & Box 3: Invoice (PDF | Img) & Payment (Paid | Unpaid) */}
+        <div className="grid grid-cols-[0.9fr_1.1fr] gap-1.5">
           {/* Invoice Box */}
-          <div className="flex flex-col gap-1 rounded-lg border border-[#E6D7C3] bg-[#FAF5EE] p-1">
-            <span className="px-1 text-[9px] font-extrabold uppercase tracking-[0.14em] text-[#8C664A]">
+          <div className="flex min-w-0 flex-col gap-1 rounded-lg border border-[#E6D7C3] bg-[#FAF5EE] p-1">
+            <span className="px-1 text-[9px] font-extrabold uppercase tracking-[0.12em] text-[#8C664A]">
               Invoice
             </span>
             <div className="grid grid-cols-2 gap-1">
@@ -524,8 +523,8 @@ export default function Sales() {
                 type="button"
                 onClick={() => void downloadInvoice(sale)}
                 disabled={Boolean(downloadingSaleId)}
-                className={`whitespace-nowrap rounded-md border border-[#E6D7C3] bg-[#FFFDF9] font-bold text-[#5C3317] transition hover:bg-[#F5E6D3] disabled:opacity-60 ${
-                  compact ? 'px-1 py-1 text-[10px]' : 'px-2 py-1.5 text-[11px]'
+                className={`min-w-0 whitespace-nowrap rounded-md border border-[#E6D7C3] bg-[#FFFDF9] text-center font-bold text-[#5C3317] transition hover:bg-[#F5E6D3] disabled:opacity-60 ${
+                  compact ? 'px-1 py-1 text-[10px]' : 'px-1.5 py-1.5 text-[11px]'
                 }`}
               >
                 {downloadingSaleId === sale.id ? '...' : 'PDF'}
@@ -534,8 +533,8 @@ export default function Sales() {
                 type="button"
                 onClick={() => void downloadInvoiceImage(sale)}
                 disabled={Boolean(downloadingImageId)}
-                className={`whitespace-nowrap rounded-md bg-[#5C3317] font-bold text-white transition hover:bg-[#4A2811] disabled:opacity-60 ${
-                  compact ? 'px-1 py-1 text-[10px]' : 'px-2 py-1.5 text-[11px]'
+                className={`min-w-0 whitespace-nowrap rounded-md bg-[#5C3317] text-center font-bold text-white transition hover:bg-[#4A2811] disabled:opacity-60 ${
+                  compact ? 'px-1 py-1 text-[10px]' : 'px-1.5 py-1.5 text-[11px]'
                 }`}
               >
                 {downloadingImageId === sale.id ? '...' : 'Img'}
@@ -543,24 +542,24 @@ export default function Sales() {
             </div>
           </div>
 
-          {/* Payment Box (Chocolate Truffle Theme) */}
-          <div className="flex flex-col gap-1 rounded-lg border border-[#E6D7C3] bg-[#FAF5EE] p-1">
-            <span className="px-1 text-[9px] font-extrabold uppercase tracking-[0.14em] text-[#8C664A]">
+          {/* Payment Box (Green Paid / Red Unpaid) */}
+          <div className="flex min-w-0 flex-col gap-1 rounded-lg border border-[#E6D7C3] bg-[#FAF5EE] p-1">
+            <span className="px-1 text-[9px] font-extrabold uppercase tracking-[0.12em] text-[#8C664A]">
               Payment
             </span>
-            <div className="grid grid-cols-2 gap-1">
+            <div className="grid grid-cols-[0.85fr_1.15fr] gap-1">
               <button
                 type="button"
                 onClick={() => {
                   if (!isPaid) void handleTogglePayment(sale)
                 }}
                 disabled={isToggling || isPaid}
-                className={`whitespace-nowrap rounded-md font-bold transition ${
-                  compact ? 'px-1 py-1 text-[10px]' : 'px-2 py-1.5 text-[11px]'
+                className={`min-w-0 whitespace-nowrap rounded-md text-center font-bold transition ${
+                  compact ? 'px-1 py-1 text-[10px]' : 'px-1.5 py-1.5 text-[11px]'
                 } ${
                   isPaid
-                    ? 'bg-gradient-to-r from-[#5C3317] to-[#8C4A1F] text-white shadow-2xs'
-                    : 'border border-[#E6D7C3] bg-[#FFFDF9] text-[#6F452B] hover:bg-[#F5E6D3]'
+                    ? 'bg-emerald-700 text-white shadow-2xs'
+                    : 'border border-[#E6D7C3] bg-[#FFFDF9] text-[#5C3317] hover:bg-emerald-50'
                 }`}
               >
                 {isToggling && !isPaid ? '...' : 'Paid'}
@@ -571,12 +570,12 @@ export default function Sales() {
                   if (isPaid) void handleTogglePayment(sale)
                 }}
                 disabled={isToggling || !isPaid}
-                className={`whitespace-nowrap rounded-md font-bold transition ${
-                  compact ? 'px-1 py-1 text-[10px]' : 'px-2 py-1.5 text-[11px]'
+                className={`min-w-0 whitespace-nowrap rounded-md text-center font-bold transition ${
+                  compact ? 'px-1 py-1 text-[10px]' : 'px-1.5 py-1.5 text-[11px]'
                 } ${
                   !isPaid
-                    ? 'bg-[#B46528] text-white shadow-2xs'
-                    : 'border border-[#E6D7C3] bg-[#FFFDF9] text-[#6F452B] hover:bg-[#F5E6D3]'
+                    ? 'bg-rose-600 text-white shadow-2xs'
+                    : 'border border-[#E6D7C3] bg-[#FFFDF9] text-[#5C3317] hover:bg-rose-50'
                 }`}
               >
                 {isToggling && isPaid ? '...' : 'Unpaid'}
@@ -600,10 +599,10 @@ export default function Sales() {
                       <span
                         className={`flex-shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${
                           isPaid
-                            ? 'bg-[#5C3317] text-white'
+                            ? 'bg-emerald-100 text-emerald-800'
                             : sale.paymentStatus === 'Partial'
-                            ? 'bg-[#F5E6D3] text-[#8C4A1F] border border-[#DFCBB3]'
-                            : 'bg-[#B46528] text-white'
+                            ? 'bg-amber-100 text-amber-800'
+                            : 'bg-rose-100 text-rose-800'
                         }`}
                       >
                         {sale.paymentStatus}
@@ -676,10 +675,10 @@ export default function Sales() {
                         <span
                           className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold ${
                             isPaid
-                              ? 'bg-[#5C3317] text-white'
+                              ? 'bg-emerald-100 text-emerald-800'
                               : sale.paymentStatus === 'Partial'
-                              ? 'border border-[#DFCBB3] bg-[#F5E6D3] text-[#8C4A1F]'
-                              : 'bg-[#B46528] text-white'
+                              ? 'border border-amber-300 bg-amber-100 text-amber-800'
+                              : 'bg-rose-100 text-rose-800'
                           }`}
                         >
                           {sale.paymentStatus}

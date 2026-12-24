@@ -1,5 +1,14 @@
 import { formatCurrency, type SaleRecord } from './storage'
 
+export function buildInvoiceFileName(sale: Pick<SaleRecord, 'id' | 'customerName'>, ext: 'pdf' | 'png') {
+  const safeCustomer = (sale.customerName || 'Customer')
+    .trim()
+    .replace(/[^a-zA-Z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+  const safeId = (sale.id || 'Invoice').replace(/[^a-zA-Z0-9_-]/g, '-')
+  return `${safeCustomer || 'Customer'}-${safeId}.${ext}`
+}
+
 function loadImage(src: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
     const img = new Image()
@@ -246,7 +255,7 @@ export async function downloadSaleInvoicePng(sale: SaleRecord) {
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
-  link.download = `invoice-${sale.id}.png`
+  link.download = buildInvoiceFileName(sale, 'png')
   document.body.appendChild(link)
   link.click()
   link.remove()
