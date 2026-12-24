@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import ProductRow from './ProductRow'
-import { describeCloudError, getCloudCustomers, getCloudInventoryItems, getCloudProductMasterItems, getCloudSalesRecords, getNextInvoiceId, saveCloudSale } from '../../utils/cloudStorage'
+import { describeCloudError, getCloudCustomers, getCloudInventoryItems, getCloudProductMasterItems, getCloudSalesRecords, getNextInvoiceId, saveCloudCustomer, saveCloudSale } from '../../utils/cloudStorage'
+import { isContactPickerSupported, pickPhoneContact } from '../../utils/contactPicker'
 import { type Customer, type InventoryItem, type ProductMasterItem, type SaleRecord } from '../../utils/storage'
 
 type Product = {
@@ -151,6 +152,28 @@ export default function SaleForm() {
         createdAt: createdAt || new Date().toISOString()
       }
       await saveCloudSale(saleRecord)
+
+      // Auto-save new customer into Customers directory if not already saved
+      const cleanName = customerName.trim()
+      const cleanDigits = mobile.replace(/\D/g, '')
+      const alreadySaved = customers.some(
+        (c) =>
+          c.name.trim().toLowerCase() === cleanName.toLowerCase() ||
+          (cleanDigits.length >= 6 && c.mobile.replace(/\D/g, '') === cleanDigits)
+      )
+      if (!alreadySaved && cleanName && mobile.trim()) {
+        try {
+          await saveCloudCustomer({
+            id: `customer-${Date.now()}`,
+            name: cleanName,
+            mobile: mobile.trim(),
+            createdAt: new Date().toISOString()
+          })
+        } catch {
+          // Non-blocking: sale itself is already saved
+        }
+      }
+
       navigate('/sales')
     } catch (saveError) {
       setError(describeCloudError(saveError, 'Unable to save sale.'))
@@ -176,8 +199,29 @@ export default function SaleForm() {
       )}
       <section className="grid gap-4 md:grid-cols-2">
         <div>
-          <label className="form-label">Customer Name *</label>
-          <select value={customerName} onChange={(e) => { const customer = customers.find((item) => item.name === e.target.value); setCustomerName(e.target.value); if (customer) setMobile(customer.mobile) }} className="form-input">
+          <div className="flex items-center justify-between gap-2">
+            <label className="form-label mb-0">Customer Name *</label>
+            {isContactPickerSupported() && (
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    const picked = await pickPhoneContact()
+                    if (!picked) return
+                    if (picked.name) setCustomerName(picked.name)
+                    if (picked.mobile) setMobile(picked.mobile)
+                  } catch {
+                    setError('Could not read contact from phone.')
+                  }
+                }}
+                className="inline-flex items-center gap-1 rounded-full border border-[#DFCBB3] bg-[#FAF5EE] px-2.5 py-1 text-[11px] font-bold text-[#5C3317] transition hover:bg-[#F5E6D3]"
+              >
+                <span>📇</span>
+                <span>Pick from Contacts</span>
+              </button>
+            )}
+          </div>
+          <select value={customerName} onChange={(e) => { const customer = customers.find((item) => item.name === e.target.value); setCustomerName(e.target.value); if (customer) setMobile(customer.mobile) }} className="form-input mt-1.5">
             <option value="">Select saved customer</option>
             {customers.map((customer) => <option key={customer.id} value={customer.name}>{customer.name}</option>)}
           </select>

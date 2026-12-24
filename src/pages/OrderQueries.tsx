@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { deleteCloudOrderQuery, describeCloudError, getCloudCustomers, getCloudInventoryItems, getCloudOrderQueries, getNextInvoiceId, saveCloudCustomer, saveCloudOrderQuery, saveCloudSale } from '../utils/cloudStorage'
 import { formatCurrency, type Customer, type InventoryItem, type OrderQuery, type OrderQueryProduct, type SaleRecord } from '../utils/storage'
+import { isContactPickerSupported, pickPhoneContact } from '../utils/contactPicker'
 
 const stages: OrderQuery['stage'][] = ['Order', 'To Pickup', 'To Deliver', 'Delivered', 'Cancelled']
 
@@ -300,10 +301,32 @@ export default function OrderQueries({ embeddedMode = 'full' }: { embeddedMode?:
           </div>
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
             <div className="xl:col-span-2">
-              <label htmlFor="saved-customer" className="form-label">Saved Customer</label>
+              <div className="flex items-center justify-between gap-2">
+                <label htmlFor="saved-customer" className="form-label mb-0">Saved Customer</label>
+                {isContactPickerSupported() && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      try {
+                        const picked = await pickPhoneContact()
+                        if (!picked) return
+                        setSelectedCustomerId('')
+                        if (picked.name) setCustomerName(picked.name)
+                        if (picked.mobile) setMobile(picked.mobile)
+                      } catch {
+                        setError('Could not read contact from phone.')
+                      }
+                    }}
+                    className="inline-flex items-center gap-1 rounded-full border border-[#DFCBB3] bg-[#FAF5EE] px-2.5 py-1 text-[11px] font-bold text-[#5C3317] transition hover:bg-[#F5E6D3]"
+                  >
+                    <span>📇</span>
+                    <span>Pick from Contacts</span>
+                  </button>
+                )}
+              </div>
               <select
                 id="saved-customer"
-                className="form-input"
+                className="form-input mt-1.5"
                 value={selectedCustomerId}
                 onChange={(event) => {
                   const customer = customers.find((item) => item.id === event.target.value)
